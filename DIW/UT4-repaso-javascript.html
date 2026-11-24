@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repaso de JavaScript · UT4</title>
+<style>
+  :root {
+    --fondo: #f3f4f6; --papel: #ffffff; --tinta: #111827; --suave: #374151; --tenue: #6b7280;
+    --linea: #d1d5db; --acento: #1d4ed8; --acento-oscuro: #1e40af; --ok: #166534; --ok-fondo: #dcfce7;
+    --error: #b91c1c; --error-fondo: #fee2e2; --codigo: #1f2937; --codigo-texto: #f9fafb;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta);
+         font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.5; }
+  header { background: var(--papel); border-bottom: 1px solid var(--linea); padding: 18px 16px; position: sticky; top: 0; z-index: 5; }
+  .envoltura { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+  header .envoltura { padding: 0; }
+  .antetitulo { margin: 0; color: var(--tenue); font-size: .85rem; }
+  h1 { margin: 2px 0 0; font-size: clamp(1.4rem, 3.5vw, 1.9rem); }
+  .progreso { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .barra { flex: 1; min-width: 180px; height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; }
+  .barra span { display: block; height: 100%; width: 0; background: var(--acento); transition: width .3s ease-out; }
+  .progreso strong { font-weight: 600; }
+  .indice { display: flex; gap: 6px 16px; flex-wrap: wrap; margin-top: 10px; font-size: .9rem; }
+  .indice a { color: var(--acento); text-decoration: none; }
+  .indice a:hover { text-decoration: underline; }
+  .indice a span { color: var(--tenue); }
+  .indice a .hecho { color: var(--ok); font-weight: 600; }
+  main { padding: 24px 0 48px; }
+  .instrucciones { background: var(--papel); border: 1px solid var(--linea); border-radius: 6px; padding: 14px 18px; margin-bottom: 24px; }
+  .instrucciones p { margin: 4px 0; color: var(--suave); }
+  .nivel { margin: 36px 0 16px; scroll-margin-top: 170px; }
+  .nivel h2 { margin: 0; font-size: 1.5rem; border-bottom: 2px solid var(--tinta); padding-bottom: 6px; }
+  .nivel > p { color: var(--suave); margin: 8px 0 12px; }
+  .chuleta { background: var(--codigo); color: var(--codigo-texto); border-radius: 6px; padding: 12px 16px; margin: 0;
+             font-family: Consolas, "Courier New", monospace; font-size: .88rem; white-space: pre; overflow-x: auto; }
+  .chuleta .c { color: #9ca3af; }
+  .reto { background: var(--papel); border: 1px solid var(--linea); border-radius: 6px; padding: 20px; margin-bottom: 20px; scroll-margin-top: 170px; }
+  .reto.superado { border-left: 5px solid #16a34a; }
+  .reto h3 { margin: 0 0 4px; font-size: 1.15rem; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .numero { color: var(--tenue); font-weight: 600; }
+  .numero::after { content: "."; }
+  .reto.superado .numero { color: #16a34a; }
+  .etiqueta { font-family: Consolas, "Courier New", monospace; font-size: .8rem; font-weight: 400; color: var(--tenue); }
+  .enunciado { color: var(--suave); margin: 6px 0 14px; }
+  .enunciado code, .pista code, .nivel code { background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 3px; padding: 0 4px; font-size: .92em; color: var(--tinta); }
+  .rejilla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+  .rejilla > div { min-width: 0; }
+  @media (max-width: 860px) { .rejilla { grid-template-columns: minmax(0, 1fr); } header { position: static; } }
+  .enunciado, .pista, .nivel > p, .instrucciones p { overflow-wrap: anywhere; }
+  .chuleta, pre.partida { max-width: 100%; }
+  .titulo-panel { display: block; margin: 0 0 6px; font-size: .8rem; font-weight: 600; color: var(--tenue); }
+  pre.partida { margin: 0 0 12px; background: #f9fafb; border: 1px solid #e5e7eb; color: var(--tinta); border-radius: 6px; padding: 10px 12px;
+                font-family: Consolas, "Courier New", monospace; font-size: .86rem; overflow-x: auto; white-space: pre; }
+  textarea { width: 100%; min-height: 240px; resize: vertical; background: var(--codigo); color: var(--codigo-texto);
+             border: 0; border-radius: 6px; padding: 12px; font-family: Consolas, "Courier New", monospace;
+             font-size: .95rem; line-height: 1.55; tab-size: 2; }
+  textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  .botones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  button { font: inherit; border: 1px solid transparent; border-radius: 6px; padding: 6px 16px; cursor: pointer; }
+  .ejecutar { background: var(--acento); color: #fff; font-weight: 600; }
+  .ejecutar:hover { background: var(--acento-oscuro); }
+  .secundario { background: var(--papel); border-color: var(--linea); color: var(--tinta); }
+  .secundario:hover { background: #f3f4f6; }
+  .borrar { background: var(--papel); border-color: var(--linea); color: var(--tenue); padding: 3px 12px; font-size: .85rem; }
+  iframe { width: 100%; height: 210px; border: 1px solid var(--linea); border-radius: 6px; background: #fff; }
+  .consola { margin-top: 10px; background: var(--codigo); color: #e5e7eb; border-radius: 6px; padding: 10px 12px; min-height: 60px;
+             font-family: Consolas, "Courier New", monospace; font-size: .85rem; white-space: pre-wrap; word-break: break-word; }
+  .consola .err { color: #fca5a5; }
+  .consola .vacia { color: #9ca3af; }
+  .resultado { margin-top: 12px; border-radius: 6px; padding: 8px 12px; font-weight: 600; display: none; }
+  .resultado.ok { display: block; background: var(--ok-fondo); color: var(--ok); }
+  .resultado.mal { display: block; background: var(--error-fondo); color: var(--error); }
+  .pista { margin-top: 10px; background: #f9fafb; border-left: 4px solid var(--acento); padding: 8px 12px; color: var(--suave); }
+  footer { text-align: center; color: var(--tenue); font-size: .85rem; padding: 0 16px 32px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="envoltura">
+    <p class="antetitulo">Diseño de Interfaces Web · UT4 Contenido interactivo</p>
+    <h1>Repaso de JavaScript</h1>
+    <div class="progreso">
+      <div class="barra" aria-hidden="true"><span id="barra"></span></div>
+      <strong id="contador" aria-live="polite"></strong>
+      <button type="button" class="borrar" id="borrar-todo">Borrar mi progreso</button>
+    </div>
+    <nav class="indice" id="indice" aria-label="Niveles"></nav>
+  </div>
+</header>
+
+<main class="envoltura">
+  <div class="instrucciones">
+    <p>Escribe el JavaScript en el editor y pulsa <b>Ejecutar</b> (Ctrl + Intro). El HTML de partida no se modifica.</p>
+    <p>La consola muestra la salida de <code>console.log()</code> y los errores. Cada reto se comprueba al ejecutarlo.</p>
+    <p>El código y el progreso se guardan en este navegador.</p>
+  </div>
+  <div id="retos"></div>
+</main>
+
+<footer>Diseño de Interfaces Web · 2.º DAW · Criterios RA4.a, RA4.e y RA4.f</footer>
+
+<script>
+const NIVELES = [
+  { titulo: "Fundamentos", texto: "Consola, variables, textos, comparaciones y condicionales.",
+    chuleta: '<span class="c">// mostrar un valor</span>\nconsole.log("Hola");\n\n<span class="c">// variables</span>\nconst apodo = "Lucía";   <span class="c">// no cambia</span>\nlet aura = 1000;         <span class="c">// puede cambiar</span>\naura = aura - 200;\n\n<span class="c">// textos con plantilla (comillas invertidas)</span>\nconst frase = `Hola, ${apodo}`;\n\n<span class="c">// comparaciones: ===  !==  >  <  >=  <=   lógicos: &&  ||  !</span>\nif (aura >= 500) { … } else if (aura >= 100) { … } else { … }' },
+  { titulo: "Funciones y datos", texto: "Funciones con parámetros y return, arrays, bucles, objetos, filter y map.",
+    chuleta: '<span class="c">// función con parámetros y return</span>\nfunction doble(n) { return n * 2; }\nconst triple = (n) => n * 3;\n\n<span class="c">// arrays</span>\nconst lista = ["Gorra", "Capa"];\nlista.push("Botas");  lista.length;  lista[0];\nfor (const x of lista) { … }\nlista.forEach((x) => { … });\nlista.filter((x) => …);   lista.map((x) => …);\n\n<span class="c">// objetos</span>\nconst jugador = { apodo: "Lucía", aura: 1000 };\njugador.aura = jugador.aura + 50;' },
+  { titulo: "DOM", texto: "Seleccionar elementos, cambiar texto, clases y atributos, crear elementos y mostrar u ocultar.",
+    chuleta: 'const el = document.querySelector("#id");      <span class="c">// el primero</span>\nconst todos = document.querySelectorAll(".clase");  <span class="c">// todos</span>\nel.textContent = "Nuevo texto";\nel.classList.add("x");  el.classList.remove("x");  el.classList.toggle("x");\nel.setAttribute("alt", "Texto");  el.getAttribute("src");\nel.hidden = true;\nconst li = document.createElement("li");\nli.textContent = "Gorra";\nlista.append(li);' },
+  { titulo: "Eventos", texto: "click, keydown, atributos data-* y un único listener para varios botones.",
+    chuleta: 'boton.addEventListener("click", () => { … });\ndocument.addEventListener("keydown", (evento) => {\n  if (evento.key === "Escape") { … }\n});\n<span class="c">// data-precio="200" en el HTML</span>\nNumber(boton.dataset.precio);   <span class="c">// 200 como número</span>\n<span class="c">// un solo listener para muchos botones</span>\nlista.addEventListener("click", (evento) => {\n  if (evento.target.matches("button")) { … }\n});' },
+  { titulo: "Formularios", texto: "Evento input, envío con preventDefault y validación con atributos HTML y checkValidity().",
+    chuleta: 'campo.value;                              <span class="c">// lo que hay escrito</span>\ncampo.addEventListener("input", () => { … });\nformulario.addEventListener("submit", (evento) => {\n  evento.preventDefault();               <span class="c">// no recarga la página</span>\n});\n<span class="c">// validación de HTML: required, minlength, maxlength, pattern</span>\ncampo.checkValidity();                   <span class="c">// true o false</span>\ncampo.setAttribute("aria-invalid", "true");' },
+  { titulo: "Integración", texto: "localStorage y JSON, HTML generado a partir de datos, setTimeout y una tienda completa.",
+    chuleta: 'localStorage.setItem("clave", JSON.stringify(objeto));\nconst objeto = JSON.parse(localStorage.getItem("clave"));\n\n<span class="c">// generar HTML a partir de datos</span>\narticulos.forEach((a) => {\n  const tarjeta = document.createElement("article");\n  tarjeta.innerHTML = `&lt;h3&gt;${a.nombre}&lt;/h3&gt;`;\n  tienda.append(tarjeta);\n});\n\nsetTimeout(() => { … }, 1000);   <span class="c">// dentro de 1 segundo</span>' }
+];
+
+const RETOS = [
+  /* ---------- Nivel 1 ---------- */
+  { nivel: 0, titulo: "La consola", etiqueta: "console.log",
+    enunciado: "Escribe en la consola el texto <code>Hola, jugador</code>.",
+    html: `<p>Mira la consola después de ejecutar.</p>`, css: ``,
+    inicial: `// Escribe aquí tu código\n`,
+    pista: "La orden es <code>console.log(\"…\")</code>, con el texto entre comillas.",
+    prueba: () => window.__logs.some(l => l.trim() === "Hola, jugador")
+      ? [true, "Correcto: la consola muestra el saludo."] : [false, "La consola no muestra exactamente «Hola, jugador»."] },
+  { nivel: 0, titulo: "Variables", etiqueta: "let · operadores",
+    enunciado: "Crea una variable <code>aura</code> que valga 1000. Réstale 200 (el precio de una gorra) y muestra el resultado en la consola.",
+    html: `<p>El resultado debe aparecer en la consola.</p>`, css: ``,
+    inicial: `// 1. Crea la variable aura\n\n// 2. Réstale 200\n\n// 3. Muéstrala en la consola\n`,
+    pista: "Como el valor cambia, usa <code>let</code>: <code>let aura = 1000;</code> y luego <code>aura = aura - 200;</code>.",
+    prueba: () => {
+      if (typeof aura === "undefined") return [false, "No existe la variable aura."];
+      if (aura !== 800) return [false, "La variable aura debería valer 800 y vale " + aura + "."];
+      return window.__logs.some(l => l.trim() === "800") ? [true, "Correcto: 1000 − 200 = 800."] : [false, "aura vale 800, pero no la muestras en la consola."];
+    } },
+  { nivel: 0, titulo: "Textos con plantilla", etiqueta: "template literals",
+    enunciado: "Usando las dos constantes, muestra en la consola exactamente: <code>Hola, Lucía. Tienes 1000 de aura.</code> Hazlo con una plantilla (comillas invertidas), sin escribir a mano el nombre ni el número.",
+    html: `<p>Mira la consola.</p>`, css: ``,
+    inicial: `const apodo = "Lucía";\nconst aura = 1000;\n\n// Muestra la frase usando apodo y aura\n`,
+    pista: "Con comillas invertidas: <code>`Hola, ${apodo}. Tienes ${aura} de aura.`</code>",
+    prueba: () => window.__logs.some(l => l.trim() === "Hola, Lucía. Tienes 1000 de aura.")
+      ? [true, "Correcto: frase construida con la plantilla."] : [false, "La consola no muestra exactamente «Hola, Lucía. Tienes 1000 de aura.» (revisa puntos y espacios)."] },
+  { nivel: 0, titulo: "Comparaciones", etiqueta: "booleanos",
+    enunciado: "Crea la constante <code>puedeComprar</code>, que debe valer <code>true</code> si el aura llega para pagar el precio y <code>false</code> si no. Muéstrala en la consola.",
+    html: `<p>Mira la consola.</p>`, css: ``,
+    inicial: `const aura = 200;\nconst precio = 300;\n\n// const puedeComprar = …\n`,
+    pista: "Una comparación ya es un booleano: <code>const puedeComprar = aura >= precio;</code>",
+    prueba: () => {
+      if (typeof puedeComprar === "undefined") return [false, "No existe la constante puedeComprar."];
+      if (typeof puedeComprar !== "boolean") return [false, "puedeComprar debe ser true o false, no " + typeof puedeComprar + "."];
+      if (puedeComprar !== false) return [false, "Con 200 de aura no llega para 300: debería ser false."];
+      return window.__logs.some(l => l.trim() === "false") ? [true, "Correcto: 200 no llega para 300."] : [false, "Falta mostrarla en la consola."];
+    } },
+  { nivel: 0, titulo: "Condicionales", etiqueta: "if · else if · else",
+    enunciado: "Asigna a <code>nivel</code> el texto <code>bronce</code> si el aura es menor que 500, <code>plata</code> si es menor que 2000 y <code>oro</code> en otro caso. Muéstralo en la consola. Prueba a cambiar el valor de aura.",
+    html: `<p>Mira la consola.</p>`, css: ``,
+    inicial: `const aura = 1500;\nlet nivel;\n\n// if … else if … else\n\nconsole.log(nivel);\n`,
+    pista: "<code>if (aura < 500) { nivel = \"bronce\"; } else if (aura < 2000) { nivel = \"plata\"; } else { nivel = \"oro\"; }</code>",
+    prueba: () => {
+      if (typeof nivel === "undefined" || typeof aura === "undefined") return [false, "Faltan las variables aura y nivel."];
+      const esperado = aura < 500 ? "bronce" : aura < 2000 ? "plata" : "oro";
+      return nivel === esperado ? [true, "Correcto: con " + aura + " de aura, el nivel es " + nivel + "."]
+        : [false, "Con " + aura + " de aura el nivel debería ser «" + esperado + "» y es «" + nivel + "»."];
+    } },
+
+  /* ---------- Nivel 2 ---------- */
+  { nivel: 1, titulo: "Funciones", etiqueta: "function · return",
+    enunciado: "Convierte el reto anterior en una función <code>nivelDe(aura)</code> que <b>devuelva</b> (return) «bronce», «plata» u «oro». Se comprobará con varios valores.",
+    html: `<p>Prueba tu función en la consola, por ejemplo: <code>console.log(nivelDe(2500))</code>.</p>`, css: `body{font-family:sans-serif}`,
+    inicial: `function nivelDe(aura) {\n  // devuelve "bronce", "plata" u "oro"\n\n}\n\nconsole.log(nivelDe(100));\n`,
+    pista: "Dentro de la función: <code>if (aura < 500) return \"bronce\";</code>, luego <code>if (aura < 2000) return \"plata\";</code> y al final <code>return \"oro\";</code>",
+    prueba: () => {
+      if (typeof nivelDe !== "function") return [false, "No existe la función nivelDe."];
+      const casos = [[100, "bronce"], [499, "bronce"], [500, "plata"], [1999, "plata"], [2000, "oro"], [9000, "oro"]];
+      for (const [v, e] of casos) { const r = nivelDe(v); if (r !== e) return [false, "nivelDe(" + v + ") devuelve «" + r + "» y debería devolver «" + e + "»."]; }
+      return [true, "Correcto: la función acierta en los seis casos de prueba."];
+    } },
+  { nivel: 1, titulo: "Parámetros y cálculos", etiqueta: "varios parámetros",
+    enunciado: "Escribe <code>precioFinal(precio, descuento)</code>, donde el descuento es un porcentaje. Debe devolver el precio con el descuento aplicado: <code>precioFinal(200, 10)</code> devuelve 180.",
+    html: `<p>Prueba tu función en la consola.</p>`, css: `body{font-family:sans-serif}`,
+    inicial: `function precioFinal(precio, descuento) {\n\n}\n\nconsole.log(precioFinal(200, 10));\n`,
+    pista: "El descuento en aura es <code>precio * descuento / 100</code>; devuelve <code>precio</code> menos eso.",
+    prueba: () => {
+      if (typeof precioFinal !== "function") return [false, "No existe la función precioFinal."];
+      const casos = [[200, 10, 180], [300, 0, 300], [150, 50, 75], [80, 25, 60]];
+      for (const [p, d, e] of casos) { const r = precioFinal(p, d); if (r !== e) return [false, "precioFinal(" + p + ", " + d + ") devuelve " + r + " y debería devolver " + e + "."]; }
+      return [true, "Correcto: descuentos bien calculados."];
+    } },
+  { nivel: 1, titulo: "Arrays", etiqueta: "push · length",
+    enunciado: "Añade <code>Gafas</code> al final del inventario y muestra en la consola cuántos artículos tiene ahora.",
+    html: `<p>Mira la consola.</p>`, css: ``,
+    inicial: `const inventario = ["Gorra", "Capa", "Botas"];\n\n// añade "Gafas" y muestra cuántos hay\n`,
+    pista: "<code>inventario.push(\"Gafas\");</code> y <code>console.log(inventario.length);</code>",
+    prueba: () => {
+      if (typeof inventario === "undefined") return [false, "No existe inventario."];
+      if (inventario.length !== 4 || inventario[3] !== "Gafas") return [false, "El inventario debería ser Gorra, Capa, Botas, Gafas (es: " + inventario.join(", ") + ")."];
+      return window.__logs.some(l => l.trim() === "4") ? [true, "Correcto: cuatro artículos, con las gafas al final."] : [false, "Falta mostrar en la consola la longitud (4)."];
+    } },
+  { nivel: 1, titulo: "Bucles", etiqueta: "for · forEach",
+    enunciado: "Recorre la lista de precios y calcula en <code>total</code> lo que cuesta todo. Muéstralo en la consola. No vale escribir el número a mano.",
+    html: `<p>Mira la consola.</p>`, css: ``,
+    inicial: `const precios = [200, 350, 150, 300];\nlet total = 0;\n\n// recorre precios y ve sumando\n\nconsole.log(total);\n`,
+    pista: "<code>for (const p of precios) { total = total + p; }</code> o <code>precios.forEach((p) => { total += p; });</code>",
+    prueba: () => {
+      if (typeof total === "undefined") return [false, "No existe total."];
+      return total === 1000 && window.__logs.some(l => l.trim() === "1000") ? [true, "Correcto: el total es 1000."] : [false, "El total debería ser 1000 (es " + total + ")."];
+    } },
+  { nivel: 1, titulo: "Objetos", etiqueta: "propiedades",
+    enunciado: "Al jugador le toca un premio: súmale 50 al aura y añade <code>Gorra</code> a su inventario. Muestra el aura en la consola.",
+    html: `<p>Mira la consola.</p>`, css: ``,
+    inicial: `const jugador = {\n  apodo: "Lucía",\n  aura: 1000,\n  inventario: []\n};\n\n// premio: +50 de aura y una gorra\n`,
+    pista: "<code>jugador.aura = jugador.aura + 50;</code> y <code>jugador.inventario.push(\"Gorra\");</code>",
+    prueba: () => {
+      if (typeof jugador === "undefined") return [false, "No existe jugador."];
+      if (jugador.aura !== 1050) return [false, "El aura del jugador debería ser 1050 (es " + jugador.aura + ")."];
+      if (!jugador.inventario.includes("Gorra")) return [false, "La gorra no está en jugador.inventario."];
+      return window.__logs.some(l => l.trim() === "1050") ? [true, "Correcto: premio entregado."] : [false, "Falta mostrar el aura (1050) en la consola."];
+    } },
+  { nivel: 1, titulo: "Listas de objetos", etiqueta: "filter · map",
+    enunciado: "Escribe <code>asequibles(aura)</code>: devuelve un array con los <b>nombres</b> de los artículos cuyo precio no supera el aura. <code>asequibles(400)</code> devuelve <code>[\"Gorra\", \"Botas\"]</code>.",
+    html: `<p>Prueba tu función en la consola.</p>`, css: `body{font-family:sans-serif}`,
+    inicial: `const tienda = [\n  { nombre: "Gorra", precio: 200 },\n  { nombre: "Capa", precio: 800 },\n  { nombre: "Botas", precio: 350 }\n];\n\nfunction asequibles(aura) {\n\n}\n\nconsole.log(asequibles(400));\n`,
+    pista: "Primero <code>filter</code> para quedarte con los que cuestan <code>&lt;= aura</code> y después <code>map</code> para quedarte solo con el nombre: <code>tienda.filter((a) => a.precio <= aura).map((a) => a.nombre)</code>.",
+    prueba: () => {
+      if (typeof asequibles !== "function") return [false, "No existe la función asequibles."];
+      const iguales = (a, b) => Array.isArray(a) && a.length === b.length && a.every((x, i) => x === b[i]);
+      const casos = [[400, ["Gorra", "Botas"]], [100, []], [1000, ["Gorra", "Capa", "Botas"]], [200, ["Gorra"]]];
+      for (const [v, e] of casos) { const r = asequibles(v); if (!iguales(r, e)) return [false, "asequibles(" + v + ") devuelve " + JSON.stringify(r) + " y debería devolver " + JSON.stringify(e) + "."]; }
+      return [true, "Correcto: filtra y devuelve solo los nombres."];
+    } },
+
+  /* ---------- Nivel 3 ---------- */
+  { nivel: 2, titulo: "Cambiar un texto", etiqueta: "querySelector · textContent",
+    enunciado: "El título dice «Pantalla». Cámbialo por <code>Tienda</code> desde JavaScript.",
+    html: `<h1 id="titulo">Pantalla</h1>`, css: `h1 { font-family: sans-serif; color: #1d3faf; }`,
+    inicial: `const titulo = document.querySelector("#titulo");\n// cambia su texto\n`,
+    pista: "Asigna el texto nuevo a <code>titulo.textContent</code>.",
+    prueba: () => { const t = document.querySelector("#titulo");
+      return t && t.textContent.trim() === "Tienda" ? [true, "Correcto: el título dice «Tienda»."] : [false, "El título no dice «Tienda»."]; } },
+  { nivel: 2, titulo: "Varios elementos", etiqueta: "querySelectorAll · classList",
+    enunciado: "Añade la clase <code>destacada</code> a <b>todas</b> las tarjetas.",
+    html: `<article class="tarjeta">Gorra</article>\n<article class="tarjeta">Capa</article>\n<article class="tarjeta">Botas</article>`,
+    css: `body{font-family:sans-serif;display:flex;gap:8px}.tarjeta{border:2px solid #dad6cc;border-radius:10px;padding:16px}.destacada{border-color:#d9480f;background:#fff7e6}`,
+    inicial: `const tarjetas = document.querySelectorAll(".tarjeta");\n// recorre las tarjetas y añade la clase a cada una\n`,
+    pista: "<code>tarjetas.forEach((t) => t.classList.add(\"destacada\"));</code>",
+    prueba: () => { const ts = [...document.querySelectorAll(".tarjeta")];
+      const n = ts.filter(t => t.classList.contains("destacada")).length;
+      return n === 3 ? [true, "Correcto: las tres tarjetas destacadas."] : [false, "Hay " + n + " de 3 tarjetas con la clase destacada."]; } },
+  { nivel: 2, titulo: "Atributos", etiqueta: "setAttribute",
+    enunciado: "El personaje se ha comprado una gorra: cambia la imagen a <code>img/gorra.png</code> y su texto alternativo a <code>Personaje con gorra roja</code>.",
+    html: `<img id="personaje" src="img/basico.png" alt="Personaje" width="120" height="160">`,
+    css: `img{background:#e3eaff;border-radius:10px}`,
+    inicial: `const personaje = document.querySelector("#personaje");\n// cambia src y alt\n`,
+    pista: "<code>personaje.setAttribute(\"src\", \"img/gorra.png\");</code> y lo mismo con <code>\"alt\"</code>.",
+    prueba: () => { const p = document.querySelector("#personaje");
+      if (p.getAttribute("src") !== "img/gorra.png") return [false, "El src debería ser «img/gorra.png»."];
+      if (p.getAttribute("alt") !== "Personaje con gorra roja") return [false, "El alt debería ser «Personaje con gorra roja»."];
+      return [true, "Correcto: imagen y texto alternativo cambiados (la imagen no existe aquí: es normal que salga rota)."]; } },
+  { nivel: 2, titulo: "Crear elementos", etiqueta: "createElement · append",
+    enunciado: "Recorre el array y, por cada artículo, crea un <code>li</code> con su nombre dentro de la lista <code>#inventario</code>.",
+    html: `<h2>Inventario</h2>\n<ul id="inventario"></ul>`, css: `body{font-family:sans-serif}`,
+    inicial: `const articulos = ["Gorra", "Capa", "Botas"];\nconst lista = document.querySelector("#inventario");\n\n// por cada artículo: crear li, poner texto, añadirlo a la lista\n`,
+    pista: "<code>articulos.forEach((a) => { const li = document.createElement(\"li\"); li.textContent = a; lista.append(li); });</code>",
+    prueba: () => { const lis = [...document.querySelectorAll("#inventario > li")].map(l => l.textContent.trim());
+      return lis.join("|") === "Gorra|Capa|Botas" ? [true, "Correcto: tres li con los nombres."] : [false, "La lista debería tener Gorra, Capa y Botas en li (tiene: " + (lis.join(", ") || "nada") + ")."]; } },
+  { nivel: 2, titulo: "Mostrar y ocultar", etiqueta: "hidden · aria-expanded",
+    enunciado: "Al pulsar «Ver detalles», el bloque <code>#detalles</code> se muestra u oculta (<code>hidden</code>) y el botón actualiza <code>aria-expanded</code> a «true» o «false».",
+    html: `<button type="button" id="ver" aria-expanded="false" aria-controls="detalles">Ver detalles</button>\n<p id="detalles" hidden>Capa de aventurero. Nivel épico.</p>`,
+    css: `body{font-family:sans-serif}`,
+    inicial: `const ver = document.querySelector("#ver");\nconst detalles = document.querySelector("#detalles");\n\nver.addEventListener("click", () => {\n\n});\n`,
+    pista: "<code>detalles.hidden = !detalles.hidden;</code> y <code>ver.setAttribute(\"aria-expanded\", String(!detalles.hidden));</code>",
+    prueba: () => { const b = document.querySelector("#ver"), d = document.querySelector("#detalles");
+      b.click();
+      if (d.hidden || b.getAttribute("aria-expanded") !== "true") return [false, "Tras el primer clic, los detalles deben verse y aria-expanded ser «true»."];
+      b.click();
+      if (!d.hidden || b.getAttribute("aria-expanded") !== "false") return [false, "Tras el segundo clic, deben ocultarse y aria-expanded ser «false»."];
+      return [true, "Correcto: se muestra, se oculta y avisa al lector de pantalla."]; } },
+
+  /* ---------- Nivel 4 ---------- */
+  { nivel: 3, titulo: "Modo oscuro", etiqueta: "click · classList.toggle",
+    enunciado: "Al pulsar el botón, el <code>body</code> gana o pierde la clase <code>oscuro</code>, y el texto del botón cambia entre «Modo oscuro» y «Modo claro».",
+    html: `<button type="button" id="tema">Modo oscuro</button>\n<p>Minijuegos</p>`,
+    css: `body { font-family: sans-serif; background: #fff; color: #14182b; }\nbody.oscuro { background: #14182b; color: #f6f4ef; }`,
+    inicial: `const boton = document.querySelector("#tema");\n\nboton.addEventListener("click", () => {\n  // alterna la clase y cambia el texto\n\n});\n`,
+    pista: "<code>document.body.classList.toggle(\"oscuro\")</code> alterna la clase; <code>document.body.classList.contains(\"oscuro\")</code> dice cuál poner en el botón.",
+    prueba: () => { const b = document.querySelector("#tema");
+      b.click();
+      if (!(document.body.classList.contains("oscuro") && b.textContent.trim() === "Modo claro")) return [false, "Tras el primer clic, el body debe tener «oscuro» y el botón decir «Modo claro»."];
+      b.click();
+      if (!(!document.body.classList.contains("oscuro") && b.textContent.trim() === "Modo oscuro")) return [false, "Tras el segundo clic, debe volver al modo claro y el botón decir «Modo oscuro»."];
+      return [true, "Correcto: alterna en los dos sentidos."]; } },
+  { nivel: 3, titulo: "El bonus diario", etiqueta: "evento · estado",
+    enunciado: "Al pulsar «Cobrar bonus», el aura sube 100 (de 1000 a 1100) y el botón queda desactivado para no cobrarlo dos veces.",
+    html: `<p>Aura: <span id="aura">1000</span></p>\n<button type="button" id="bonus">Cobrar bonus</button>`,
+    css: `body { font-family: sans-serif; }\nbutton:disabled { opacity: .5; }`,
+    inicial: `let aura = 1000;\nconst textoAura = document.querySelector("#aura");\nconst bonus = document.querySelector("#bonus");\n\n// escucha el clic, suma 100, actualiza el texto y desactiva el botón\n`,
+    pista: "Dentro del <code>addEventListener</code>: <code>aura = aura + 100;</code>, <code>textoAura.textContent = aura;</code> y <code>bonus.disabled = true;</code>.",
+    prueba: () => { const b = document.querySelector("#bonus");
+      b.click();
+      const t = document.querySelector("#aura").textContent.trim();
+      if (t !== "1100") return [false, "Tras el clic, el aura debe mostrar 1100 (muestra «" + t + "»)."];
+      if (!b.disabled) return [false, "El aura sube, pero el botón no se desactiva."];
+      return [true, "Correcto: bonus cobrado y botón desactivado."]; } },
+  { nivel: 3, titulo: "Comprar en la tienda", etiqueta: "función · if",
+    enunciado: "Tienes 200 de aura. Completa <code>comprar(precio)</code>: si hay aura suficiente, la resta y actualiza el texto; si no, escribe en el aviso <code>No tienes aura suficiente</code> y el aura no cambia.",
+    html: `<p>Aura: <span id="aura">200</span></p>\n<button type="button" id="cara">Capa (300)</button>\n<button type="button" id="barata">Gorra (150)</button>\n<p id="aviso"></p>`,
+    css: `body { font-family: sans-serif; }\n#aviso { color: #b42318; }`,
+    inicial: `let aura = 200;\nconst textoAura = document.querySelector("#aura");\nconst aviso = document.querySelector("#aviso");\n\nfunction comprar(precio) {\n  // si hay aura suficiente… si no…\n\n}\n\ndocument.querySelector("#cara").addEventListener("click", () => comprar(300));\ndocument.querySelector("#barata").addEventListener("click", () => comprar(150));\n`,
+    pista: "<code>if (aura >= precio) { aura = aura - precio; textoAura.textContent = aura; } else { aviso.textContent = \"No tienes aura suficiente\"; }</code>",
+    prueba: () => {
+      document.querySelector("#cara").click();
+      if (document.querySelector("#aura").textContent.trim() !== "200") return [false, "Con 200 de aura no se puede comprar la capa de 300: el aura no debe cambiar."];
+      if (!document.querySelector("#aviso").textContent.includes("No tienes aura suficiente")) return [false, "Al no poder comprar, el aviso debe decir «No tienes aura suficiente»."];
+      document.querySelector("#barata").click();
+      const a2 = document.querySelector("#aura").textContent.trim();
+      return a2 === "50" ? [true, "Correcto: compra cuando hay aura y avisa cuando no."] : [false, "La gorra de 150 sí se puede comprar: el aura debería quedar en 50 (muestra «" + a2 + "»)."];
+    } },
+  { nivel: 3, titulo: "Cerrar con Esc", etiqueta: "keydown · evento.key",
+    enunciado: "Hay un panel de ajustes abierto. Cuando se pulse la tecla <b>Escape</b>, y solo esa, el panel debe ocultarse.",
+    html: `<div id="panel">\n  <h2>Ajustes</h2>\n  <p>Pulsa Esc para cerrar.</p>\n</div>`,
+    css: `body { font-family: sans-serif; }\n#panel { border: 2px solid #1d3faf; border-radius: 12px; padding: 12px; }`,
+    inicial: `const panel = document.querySelector("#panel");\n\ndocument.addEventListener("keydown", (evento) => {\n\n});\n`,
+    pista: "Compara <code>evento.key === \"Escape\"</code> y, si es cierto, <code>panel.hidden = true;</code>.",
+    prueba: () => { const p = document.querySelector("#panel");
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      if (p.hidden) return [false, "El panel se cierra con cualquier tecla: debe cerrarse solo con Escape."];
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      return p.hidden ? [true, "Correcto: Esc cierra el panel y las demás teclas no."] : [false, "Al pulsar Escape, el panel sigue visible."]; } },
+  { nivel: 3, titulo: "Me gusta", etiqueta: "contador · singular y plural",
+    enunciado: "Cada clic suma uno. El párrafo dice <code>A 1 persona le gusta.</code> cuando el total es 1, y <code>A 2 personas les gusta.</code> (3, 4…) en el resto.",
+    html: `<button type="button" id="megusta">Me gusta</button>\n<p id="total">A 0 personas les gusta.</p>`, css: `body { font-family: sans-serif; }`,
+    inicial: `let total = 0;\nconst boton = document.querySelector("#megusta");\nconst parrafo = document.querySelector("#total");\n\n// suma uno en cada clic y escribe la frase correcta\n`,
+    pista: "Dentro del clic: <code>total = total + 1;</code> y un <code>if (total === 1)</code> para elegir la frase.",
+    prueba: () => { const b = document.querySelector("#megusta"), p = document.querySelector("#total");
+      const esperado = ["A 1 persona le gusta.", "A 2 personas les gusta.", "A 3 personas les gusta."];
+      for (let i = 0; i < 3; i++) { b.click(); if (p.textContent.trim() !== esperado[i]) return [false, "Tras " + (i + 1) + " clic(s) debe decir «" + esperado[i] + "»."]; }
+      return [true, "Correcto: singular y plural bien resueltos."]; } },
+  { nivel: 3, titulo: "Un listener para todos", etiqueta: "data-* · delegación",
+    enunciado: "Empiezas con 500 de aura. Con <b>un solo</b> <code>addEventListener</code> en la lista, al pulsar cualquier botón se lee su <code>data-precio</code>, se compra si hay aura (y se actualiza) o, si no, se escribe <code>No tienes aura suficiente</code> en el aviso.",
+    html: `<p>Aura: <span id="aura">500</span></p>\n<ul id="tienda">\n  <li><button type="button" data-precio="200">Gorra (200)</button></li>\n  <li><button type="button" data-precio="800">Capa (800)</button></li>\n  <li><button type="button" data-precio="250">Botas (250)</button></li>\n</ul>\n<p id="aviso"></p>`,
+    css: `body{font-family:sans-serif}#aviso{color:#b42318}`,
+    inicial: `let aura = 500;\nconst textoAura = document.querySelector("#aura");\nconst aviso = document.querySelector("#aviso");\nconst tienda = document.querySelector("#tienda");\n\ntienda.addEventListener("click", (evento) => {\n  // ¿se ha pulsado un botón? lee su precio y compra\n\n});\n`,
+    pista: "<code>if (!evento.target.matches(\"button\")) return;</code> y luego <code>const precio = Number(evento.target.dataset.precio);</code>. Después, la misma lógica del reto «Comprar».",
+    prueba: () => { const bs = document.querySelectorAll("#tienda button"), a = () => document.querySelector("#aura").textContent.trim();
+      bs[0].click(); if (a() !== "300") return [false, "Tras comprar la gorra (200), el aura debería ser 300 (es «" + a() + "»)."];
+      bs[1].click(); if (a() !== "300") return [false, "La capa (800) no se puede pagar: el aura no debe cambiar."];
+      if (!document.querySelector("#aviso").textContent.includes("No tienes aura suficiente")) return [false, "Al no poder pagar la capa, falta el aviso."];
+      bs[2].click(); if (a() !== "50") return [false, "Tras comprar las botas (250), el aura debería ser 50 (es «" + a() + "»)."];
+      return [true, "Correcto: un solo listener sirve para todos los botones."]; } },
+
+  /* ---------- Nivel 5 ---------- */
+  { nivel: 4, titulo: "Contador de caracteres", etiqueta: "input · value",
+    enunciado: "Mientras se escribe el apodo, el contador muestra cuántos caracteres lleva, sobre 15: <code>3/15</code>.",
+    html: `<label for="apodo">Apodo</label>\n<input id="apodo" maxlength="15">\n<p id="contador">0/15</p>`,
+    css: `body{font-family:sans-serif}`,
+    inicial: `const apodo = document.querySelector("#apodo");\nconst contador = document.querySelector("#contador");\n\n// escucha el evento input\n`,
+    pista: "<code>apodo.addEventListener(\"input\", () => { contador.textContent = apodo.value.length + \"/15\"; });</code>",
+    prueba: () => { const i = document.querySelector("#apodo"), c = document.querySelector("#contador");
+      for (const v of ["Luc", "Lucía_98", ""]) { i.value = v; i.dispatchEvent(new Event("input", { bubbles: true }));
+        if (c.textContent.trim() !== v.length + "/15") return [false, "Con «" + v + "» escrito, el contador debería decir «" + v.length + "/15»."]; }
+      return [true, "Correcto: el contador sigue lo que se escribe."]; } },
+  { nivel: 4, titulo: "Enviar sin recargar", etiqueta: "submit · preventDefault",
+    enunciado: "Al enviar el formulario, la página <b>no</b> debe recargarse y el párrafo <code>#saludo</code> debe decir <code>Bienvenido, </code> seguido del apodo escrito.",
+    html: `<form id="formulario">\n  <label for="apodo">Apodo</label>\n  <input id="apodo" name="apodo">\n  <button>Empezar</button>\n</form>\n<p id="saludo"></p>`,
+    css: `body{font-family:sans-serif}`,
+    inicial: `const formulario = document.querySelector("#formulario");\nconst apodo = document.querySelector("#apodo");\nconst saludo = document.querySelector("#saludo");\n\nformulario.addEventListener("submit", (evento) => {\n\n});\n`,
+    pista: "Lo primero, <code>evento.preventDefault();</code>. Luego <code>saludo.textContent = \"Bienvenido, \" + apodo.value;</code>",
+    prueba: () => { document.querySelector("#apodo").value = "Lucía";
+      const ev = new Event("submit", { cancelable: true, bubbles: true });
+      document.querySelector("#formulario").dispatchEvent(ev);
+      if (!ev.defaultPrevented) return [false, "Falta evento.preventDefault(): la página se recargaría."];
+      const s = document.querySelector("#saludo").textContent.trim();
+      return s === "Bienvenido, Lucía" ? [true, "Correcto: saludo sin recargar."] : [false, "El saludo debería ser «Bienvenido, Lucía» (es «" + s + "»)."]; } },
+  { nivel: 4, titulo: "Validar el apodo", etiqueta: "checkValidity · aria-invalid",
+    enunciado: "El campo ya tiene validación de HTML: <code>required</code> y un <code>pattern</code> de 3 a 15 caracteres (letras sin tilde, números y guion bajo). Al enviar: si <code>checkValidity()</code> falla, escribe <code>Apodo no válido</code> en <code>#error</code> y pon <code>aria-invalid=\"true\"</code>; si es válido, borra el error, pon <code>aria-invalid=\"false\"</code> y saluda como en el reto anterior.",
+    html: `<form id="formulario" novalidate>\n  <label for="apodo">Apodo</label>\n  <input id="apodo" required pattern="[A-Za-z0-9_]{3,15}"\n         aria-describedby="error">\n  <p id="error"></p>\n  <button>Empezar</button>\n</form>\n<p id="saludo"></p>`,
+    css: `body{font-family:sans-serif}#error{color:#b42318}input[aria-invalid="true"]{border:2px solid #b42318}`,
+    inicial: `const formulario = document.querySelector("#formulario");\nconst apodo = document.querySelector("#apodo");\nconst error = document.querySelector("#error");\nconst saludo = document.querySelector("#saludo");\n\nformulario.addEventListener("submit", (evento) => {\n  evento.preventDefault();\n  // ¿es válido?\n\n});\n`,
+    pista: "<code>if (!apodo.checkValidity()) { error.textContent = \"Apodo no válido\"; apodo.setAttribute(\"aria-invalid\", \"true\"); } else { … }</code>. El atributo <code>novalidate</code> evita los globos del navegador para que los mensajes los pongas tú.",
+    prueba: () => { const f = document.querySelector("#formulario"), i = document.querySelector("#apodo"), e = document.querySelector("#error"), s = document.querySelector("#saludo");
+      const enviar = (v) => { i.value = v; f.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true })); };
+      for (const malo of ["ab", "Lucía!", ""]) { enviar(malo);
+        if (!e.textContent.includes("Apodo no válido") || i.getAttribute("aria-invalid") !== "true") return [false, "«" + malo + "» no es válido: debe salir «Apodo no válido» y aria-invalid=\"true\"."]; }
+      enviar("Lucia_98");
+      if (e.textContent.trim() !== "" || i.getAttribute("aria-invalid") !== "false") return [false, "«Lucia_98» es válido: el error debe borrarse y aria-invalid ser «false»."];
+      if (s.textContent.trim() !== "Bienvenido, Lucia_98") return [false, "Con un apodo válido, el saludo debe decir «Bienvenido, Lucia_98»."];
+      return [true, "Correcto: valida con HTML, avisa con JavaScript y es accesible."]; } },
+
+  /* ---------- Nivel 6 ---------- */
+  { nivel: 5, titulo: "Guardar en el navegador", etiqueta: "localStorage · JSON",
+    enunciado: "Escribe <code>guardarEstado(estado)</code>, que guarda el objeto en localStorage con la clave <code>repaso-js</code>, y <code>leerEstado()</code>, que lo devuelve; si no hay nada guardado, devuelve <code>{ aura: 1000 }</code>.",
+    html: `<p>Prueba tus funciones en la consola.</p>`, css: `body{font-family:sans-serif}`,
+    inicial: `function guardarEstado(estado) {\n\n}\n\nfunction leerEstado() {\n\n}\n\nguardarEstado({ aura: 1500 });\nconsole.log(leerEstado().aura);\n`,
+    pista: "Guardar: <code>localStorage.setItem(\"repaso-js\", JSON.stringify(estado));</code>. Leer: <code>JSON.parse(localStorage.getItem(\"repaso-js\")) ?? { aura: 1000 }</code> (si no hay nada, getItem devuelve null).",
+    prueba: () => {
+      if (typeof guardarEstado !== "function" || typeof leerEstado !== "function") return [false, "Faltan las funciones guardarEstado y leerEstado."];
+      try { localStorage.removeItem("repaso-js"); } catch (e) { return [true, "Este navegador no permite localStorage en esta página; pruébalo con Live Server."]; }
+      const vacio = leerEstado();
+      if (!vacio || vacio.aura !== 1000) return [false, "Sin nada guardado, leerEstado() debe devolver { aura: 1000 }."];
+      guardarEstado({ aura: 42, apodo: "Lucía" });
+      const crudo = localStorage.getItem("repaso-js");
+      if (!crudo || !crudo.includes("42")) return [false, "guardarEstado no guarda en la clave «repaso-js» (¿falta JSON.stringify?)."];
+      const leido = leerEstado();
+      localStorage.removeItem("repaso-js");
+      return leido.aura === 42 && leido.apodo === "Lucía" ? [true, "Correcto: guarda y recupera el objeto completo."] : [false, "leerEstado no devuelve el objeto guardado (¿falta JSON.parse?)."];
+    } },
+  { nivel: 5, titulo: "Generar la tienda con datos", etiqueta: "datos → HTML",
+    enunciado: "Por cada artículo del array, crea dentro de <code>#tienda</code> un <code>article</code> con la clase <code>tarjeta</code>, un <code>h3</code> con el nombre y un <code>p</code> con el precio: <code>200 de aura</code>. Es lo que se hace en la fase 5 con <code>articulos.json</code>.",
+    html: `<section id="tienda"></section>`,
+    css: `body{font-family:sans-serif}#tienda{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tarjeta{border:2px solid #dad6cc;border-radius:10px;padding:8px}.tarjeta h3{margin:0}`,
+    inicial: `const articulos = [\n  { id: 1, nombre: "Gorra roja", precio: 200 },\n  { id: 2, nombre: "Capa", precio: 800 },\n  { id: 3, nombre: "Botas", precio: 350 }\n];\nconst tienda = document.querySelector("#tienda");\n\n// por cada artículo, crea su tarjeta\n`,
+    pista: "Dentro de un <code>forEach</code>: <code>const t = document.createElement(\"article\"); t.className = \"tarjeta\"; t.innerHTML = `&lt;h3&gt;${a.nombre}&lt;/h3&gt;&lt;p&gt;${a.precio} de aura&lt;/p&gt;`; tienda.append(t);</code>",
+    prueba: () => { const ts = [...document.querySelectorAll("#tienda > article.tarjeta")];
+      if (ts.length !== 3) return [false, "Debería haber 3 article.tarjeta dentro de #tienda (hay " + ts.length + ")."];
+      const esp = [["Gorra roja", "200 de aura"], ["Capa", "800 de aura"], ["Botas", "350 de aura"]];
+      for (let i = 0; i < 3; i++) { const h = ts[i].querySelector("h3"), p = ts[i].querySelector("p");
+        if (!h || h.textContent.trim() !== esp[i][0]) return [false, "La tarjeta " + (i + 1) + " debería tener un h3 con «" + esp[i][0] + "»."];
+        if (!p || p.textContent.trim() !== esp[i][1]) return [false, "La tarjeta " + (i + 1) + " debería tener un p con «" + esp[i][1] + "»."]; }
+      return [true, "Correcto: la tienda sale de los datos."]; } },
+  { nivel: 5, titulo: "Mensaje temporal", etiqueta: "setTimeout",
+    enunciado: "Al pulsar «Guardar», el mensaje <code>#mensaje</code> aparece con el texto <code>Guardado</code> y, <b>un segundo después</b>, vuelve a ocultarse.",
+    html: `<button type="button" id="guardar">Guardar</button>\n<p id="mensaje" hidden></p>`,
+    css: `body{font-family:sans-serif}#mensaje{color:#166534;font-weight:bold}`,
+    inicial: `const guardar = document.querySelector("#guardar");\nconst mensaje = document.querySelector("#mensaje");\n\nguardar.addEventListener("click", () => {\n  // muestra el mensaje y prográmalo para ocultarse a los 1000 ms\n\n});\n`,
+    pista: "<code>mensaje.textContent = \"Guardado\"; mensaje.hidden = false; setTimeout(() => { mensaje.hidden = true; }, 1000);</code>",
+    prueba: () => new Promise((resolver) => { const m = document.querySelector("#mensaje");
+      document.querySelector("#guardar").click();
+      if (m.hidden || m.textContent.trim() !== "Guardado") return resolver([false, "Al pulsar, el mensaje debe verse y decir «Guardado»."]);
+      setTimeout(() => { if (m.hidden) return resolver([false, "El mensaje se oculta demasiado pronto: debe durar un segundo."]); }, 500);
+      setTimeout(() => resolver(m.hidden ? [true, "Correcto: aparece y se oculta solo al segundo."] : [false, "Pasado un segundo, el mensaje sigue visible."]), 1400);
+    }) },
+  { nivel: 5, titulo: "Tienda completa", etiqueta: "todo junto",
+    enunciado: "Genera una tarjeta por artículo, cada una con un botón <code>Comprar</code> que lleve <code>data-id</code>. Empiezas con 500 de aura: al comprar, se resta el precio, el aura se actualiza y ese botón pasa a decir <code>Comprado</code> y queda desactivado. Si no llega, aviso <code>No tienes aura suficiente</code>.",
+    html: `<p>Aura: <span id="aura">500</span></p>\n<section id="tienda"></section>\n<p id="aviso"></p>`,
+    css: `body{font-family:sans-serif}#tienda{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tarjeta{border:2px solid #dad6cc;border-radius:10px;padding:8px}#aviso{color:#b42318}`,
+    inicial: `const articulos = [\n  { id: 1, nombre: "Gorra roja", precio: 200 },\n  { id: 2, nombre: "Capa", precio: 800 },\n  { id: 3, nombre: "Botas", precio: 250 }\n];\nlet aura = 500;\nconst textoAura = document.querySelector("#aura");\nconst tienda = document.querySelector("#tienda");\nconst aviso = document.querySelector("#aviso");\n\n// 1. Genera las tarjetas con su botón (data-id)\n\n// 2. Un listener en la tienda: busca el artículo por id y cómpralo\n`,
+    pista: "Para encontrar el artículo del botón: <code>const art = articulos.find((a) => a.id === Number(evento.target.dataset.id));</code>. Al comprar: <code>evento.target.textContent = \"Comprado\"; evento.target.disabled = true;</code>",
+    prueba: () => { const bs = [...document.querySelectorAll("#tienda button")], a = () => document.querySelector("#aura").textContent.trim();
+      if (bs.length !== 3) return [false, "Debe haber 3 botones dentro de #tienda (hay " + bs.length + ")."];
+      if (bs.some(b => !b.dataset.id)) return [false, "Cada botón necesita su atributo data-id."];
+      bs[0].click();
+      if (a() !== "300") return [false, "Tras comprar la gorra (200), el aura debería ser 300 (es «" + a() + "»)."];
+      if (!bs[0].disabled || bs[0].textContent.trim() !== "Comprado") return [false, "El botón de la gorra debe quedar desactivado y decir «Comprado»."];
+      bs[1].click();
+      if (a() !== "300" || !document.querySelector("#aviso").textContent.includes("No tienes aura suficiente")) return [false, "La capa (800) no se puede pagar: el aura no cambia y sale el aviso."];
+      if (bs[1].disabled) return [false, "La capa no se ha comprado: su botón no debe desactivarse."];
+      bs[2].click();
+      if (a() !== "50" || !bs[2].disabled) return [false, "Las botas (250) sí se pueden pagar: el aura debería quedar en 50 y el botón desactivado."];
+      return [true, "Correcto: genera, compra, desactiva y avisa."]; } }
+];
+
+const CLAVE = "diw-ut4-repaso-js";
+function leer() { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } }
+function guardar(d) { try { localStorage.setItem(CLAVE, JSON.stringify(d)); } catch (e) {} }
+let datos = leer();
+datos.codigo = datos.codigo || {};
+datos.superados = datos.superados || {};
+
+function escapar(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+function actualizarProgreso() {
+  const n = RETOS.filter((_, i) => datos.superados[i]).length;
+  document.getElementById("contador").textContent = n + " de " + RETOS.length + " superados";
+  document.getElementById("barra").style.width = (n / RETOS.length * 100) + "%";
+  NIVELES.forEach((nv, k) => {
+    const ids = RETOS.map((r, i) => r.nivel === k ? i : -1).filter(i => i >= 0);
+    const hechos = ids.filter(i => datos.superados[i]).length;
+    const enlace = document.getElementById("enlace-" + k);
+    if (enlace) enlace.innerHTML = (k + 1) + ". " + nv.titulo + " <span class=\"" + (hechos === ids.length ? "hecho" : "") + "\">" + hechos + "/" + ids.length + "</span>";
+  });
+}
+
+function construirDocumento(reto, codigo, id) {
+  const espia = `
+    window.__logs = [];
+    const __enviar = (tipo, texto) => parent.postMessage({ repaso: ${id}, tipo, texto }, "*");
+    const __log = console.log;
+    console.log = (...args) => {
+      const texto = args.map(a => typeof a === "object" ? JSON.stringify(a) : String(a)).join(" ");
+      window.__logs.push(texto); __enviar("log", texto); __log(...args);
+    };
+    window.addEventListener("error", (e) => { __enviar("error", e.message); window.__fallo = true; });`;
+  const prueba = `
+    setTimeout(() => {
+      Promise.resolve().then(() => (${reto.prueba.toString()})())
+        .then((r) => __enviar("prueba", JSON.stringify(r)))
+        .catch((e) => __enviar("prueba", JSON.stringify([false, "Al comprobar, falla: " + e.message])));
+    }, 60);`;
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><style>${reto.css}</style>
+    <script>${espia}<\/script></head><body>${reto.html}
+    <script>\n${codigo}\n<\/script>
+    <script>${prueba}<\/script></body></html>`;
+}
+
+const contenedor = document.getElementById("retos");
+const indice = document.getElementById("indice");
+const tarjetas = [];
+let nivelActual = -1;
+
+RETOS.forEach((reto, i) => {
+  if (reto.nivel !== nivelActual) {
+    nivelActual = reto.nivel;
+    const nv = NIVELES[nivelActual];
+    const cab = document.createElement("section");
+    cab.className = "nivel";
+    cab.id = "nivel-" + nivelActual;
+    cab.innerHTML = `<h2><span>Nivel ${nivelActual + 1}.</span> ${nv.titulo}</h2><p>${nv.texto}</p><pre class="chuleta" aria-label="Recordatorio del nivel ${nivelActual + 1}">${nv.chuleta}</pre>`;
+    contenedor.appendChild(cab);
+    const a = document.createElement("a");
+    a.href = "#nivel-" + nivelActual; a.id = "enlace-" + nivelActual;
+    indice.appendChild(a);
+  }
+
+  const art = document.createElement("section");
+  art.className = "reto" + (datos.superados[i] ? " superado" : "");
+  art.setAttribute("aria-labelledby", "titulo-" + i);
+  art.innerHTML = `
+    <h3 id="titulo-${i}"><span class="numero">${i + 1}</span>${reto.titulo} <span class="etiqueta">${reto.etiqueta}</span></h3>
+    <p class="enunciado">${reto.enunciado}</p>
+    <div class="rejilla">
+      <div>
+        <p class="titulo-panel">HTML de partida</p>
+        <pre class="partida">${escapar(reto.html)}</pre>
+        <label class="titulo-panel" for="editor-${i}">Tu JavaScript</label>
+        <textarea id="editor-${i}" spellcheck="false" autocomplete="off"></textarea>
+        <div class="botones">
+          <button type="button" class="ejecutar">Ejecutar</button>
+          <button type="button" class="secundario b-pista" aria-expanded="false">Pista</button>
+          <button type="button" class="secundario b-reiniciar">Restablecer</button>
+        </div>
+        <div class="pista" hidden>${reto.pista}</div>
+      </div>
+      <div>
+        <p class="titulo-panel">Vista previa</p>
+        <iframe title="Vista previa del reto ${i + 1}"></iframe>
+        <p class="titulo-panel" style="margin-top:10px">Consola</p>
+        <div class="consola" role="log" aria-live="polite"><span class="vacia">Pulsa «Ejecutar».</span></div>
+        <div class="resultado" role="status"></div>
+      </div>
+    </div>`;
+  contenedor.appendChild(art);
+  tarjetas[i] = art;
+
+  const editor = art.querySelector("textarea");
+  const marco = art.querySelector("iframe");
+  const consola = art.querySelector(".consola");
+  const resultado = art.querySelector(".resultado");
+  const pista = art.querySelector(".pista");
+  const bPista = art.querySelector(".b-pista");
+  editor.value = datos.codigo[i] ?? reto.inicial;
+
+  editor.addEventListener("keydown", (e) => {
+    if (e.key === "Tab" && !e.shiftKey) {
+      e.preventDefault();
+      const ini = editor.selectionStart, fin = editor.selectionEnd;
+      editor.value = editor.value.slice(0, ini) + "  " + editor.value.slice(fin);
+      editor.selectionStart = editor.selectionEnd = ini + 2;
+      datos.codigo[i] = editor.value; guardar(datos);
+    }
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ejecutar(); }
+  });
+  editor.addEventListener("input", () => { datos.codigo[i] = editor.value; guardar(datos); });
+
+  function ejecutar() {
+    consola.innerHTML = "";
+    resultado.className = "resultado";
+    resultado.textContent = "Comprobando…";
+    marco.srcdoc = construirDocumento(reto, editor.value, i);
+  }
+  art.querySelector(".ejecutar").addEventListener("click", ejecutar);
+  bPista.addEventListener("click", () => {
+    pista.hidden = !pista.hidden;
+    bPista.setAttribute("aria-expanded", String(!pista.hidden));
+  });
+  art.querySelector(".b-reiniciar").addEventListener("click", () => {
+    if (!confirm("¿Volver al código inicial de este reto?")) return;
+    editor.value = reto.inicial;
+    datos.codigo[i] = reto.inicial; guardar(datos);
+    consola.innerHTML = '<span class="vacia">Pulsa «Ejecutar».</span>';
+    resultado.className = "resultado";
+    marco.srcdoc = "";
+  });
+
+  art.__recibir = (m) => {
+    if (m.tipo === "log" || m.tipo === "error") {
+      const linea = document.createElement("div");
+      if (m.tipo === "error") linea.className = "err";
+      linea.textContent = (m.tipo === "error" ? "✖ " : "› ") + m.texto;
+      consola.appendChild(linea);
+    } else if (m.tipo === "prueba") {
+      const [ok, msg] = JSON.parse(m.texto);
+      resultado.className = "resultado " + (ok ? "ok" : "mal");
+      resultado.textContent = (ok ? "✔ " : "✖ ") + msg;
+      if (ok && !datos.superados[i]) { datos.superados[i] = true; guardar(datos); }
+      art.classList.toggle("superado", !!datos.superados[i]);
+      actualizarProgreso();
+      if (!consola.children.length) consola.innerHTML = '<span class="vacia">(sin mensajes)</span>';
+    }
+  };
+});
+
+window.addEventListener("message", (e) => {
+  const m = e.data;
+  if (!m || typeof m.repaso !== "number") return;
+  const art = tarjetas[m.repaso];
+  if (art && art.__recibir) art.__recibir(m);
+});
+
+document.getElementById("borrar-todo").addEventListener("click", () => {
+  if (!confirm("Se borrarán tu código y tus retos superados en este navegador. ¿Seguir?")) return;
+  try { localStorage.removeItem(CLAVE); } catch (e) {}
+  location.reload();
+});
+
+actualizarProgreso();
+</script>
+</body>
+</html>
