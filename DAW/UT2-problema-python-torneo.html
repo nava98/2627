@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Problema de Python: torneo de minijuegos</title>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<style>
+:root {
+  --fondo: #f7f7f5; --papel: #ffffff; --texto: #1d1d1b; --suave: #5c5c58; --borde: #d6d6d0;
+  --acento: #1f4e8c; --ok: #1e6b3a; --ok-fondo: #e6f2ea; --mal: #9b2222; --mal-fondo: #f8e8e8;
+  --codigo: #f1f1ed;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #161615; --papel: #1f1f1d; --texto: #e8e8e3; --suave: #a3a39c; --borde: #3a3a36;
+    --acento: #8db4ea; --ok: #8fd4a6; --ok-fondo: #1d3326; --mal: #f0a0a0; --mal-fondo: #3a1f1f;
+    --codigo: #262624;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--texto);
+  font: 16px/1.55 Georgia, "Times New Roman", serif; }
+main { max-width: 920px; margin: 0 auto; padding: 24px 16px 80px; }
+h1 { font-size: 1.7rem; margin: 0 0 4px; }
+h2 { font-size: 1.25rem; margin: 0 0 8px; }
+.sub { color: var(--suave); margin: 0 0 20px; }
+code, pre, textarea { font-family: Consolas, "Courier New", monospace; font-size: 0.92rem; }
+code { background: var(--codigo); padding: 1px 4px; border-radius: 3px; }
+pre { background: var(--codigo); padding: 10px 12px; border-radius: 4px; overflow-x: auto; margin: 8px 0; }
+.caja { background: var(--papel); border: 1px solid var(--borde); border-radius: 6px; padding: 18px 20px; margin: 18px 0; }
+.estado { position: sticky; top: 0; z-index: 2; background: var(--fondo); border-bottom: 1px solid var(--borde);
+  padding: 10px 0; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.barra { flex: 1; min-width: 160px; height: 10px; background: var(--borde); border-radius: 5px; overflow: hidden; }
+.barra div { height: 100%; width: 0; background: var(--ok); transition: width .3s; }
+.cabecera-paso { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.etiqueta { font-size: 0.85rem; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--borde); color: var(--suave); }
+.etiqueta.hecho { color: var(--ok); border-color: var(--ok); background: var(--ok-fondo); }
+textarea { width: 100%; min-height: 160px; padding: 10px; border: 1px solid var(--borde); border-radius: 4px;
+  background: var(--codigo); color: var(--texto); resize: vertical; tab-size: 4; line-height: 1.45; }
+.botones { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+button { font: inherit; font-size: 0.95rem; padding: 6px 14px; border-radius: 4px; cursor: pointer;
+  border: 1px solid var(--acento); background: var(--papel); color: var(--acento); }
+button.principal { background: var(--acento); color: var(--papel); }
+button:disabled { opacity: .5; cursor: wait; }
+.salida { white-space: pre-wrap; background: var(--codigo); border-radius: 4px; padding: 10px 12px; min-height: 2.4em;
+  font-family: Consolas, "Courier New", monospace; font-size: 0.9rem; }
+.salida.ok { background: var(--ok-fondo); color: var(--ok); }
+.salida.mal { background: var(--mal-fondo); color: var(--mal); }
+details { margin: 8px 0; }
+summary { cursor: pointer; color: var(--acento); }
+.carga { color: var(--suave); }
+</style>
+</head>
+<body>
+<main>
+<h1>Problema de Python: torneo de minijuegos</h1>
+<p class="sub">Programación de aplicaciones utilizando frameworks · 2.º DAW · UT2, Introducción a Python · RA1.a</p>
+
+<div class="estado">
+  <span id="cargando" class="carga">Cargando Python en el navegador (la primera vez tarda unos segundos)...</span>
+  <div class="barra"><div id="barra"></div></div>
+  <span id="contador">0 de 10 pasos superados</span>
+</div>
+
+<div class="caja">
+<h2>Instrucciones</h2>
+<p>Vais a escribir, paso a paso, un pequeño programa que analiza los resultados de un torneo de la aplicación web de minijuegos. Cada paso usa lo que habéis escrito en los anteriores, así que hacedlos en orden.</p>
+<ul>
+<li>Escribid el código en el cuadro de cada paso. <strong>Ejecutar</strong> muestra lo que imprime vuestro programa. <strong>Comprobar</strong> lo ejecuta y, además, prueba que hace lo que pide el enunciado.</li>
+<li>Al ejecutar un paso se ejecutan también los anteriores. Si un paso anterior tiene un error, aparecerá el aviso.</li>
+<li>Python se ejecuta en el propio navegador: no hace falta instalar nada, pero sí conexión a Internet para cargarlo.</li>
+<li>Lo que escribís se guarda en este navegador. Si cerráis la página, al volver seguirá ahí.</li>
+<li>Usad la tecla Tab para sangrar: escribe cuatro espacios.</li>
+</ul>
+</div>
+
+<div class="caja">
+<h2>Los datos del torneo</h2>
+<p>Cada partida es un diccionario con el jugador, el juego y los puntos conseguidos. Esta lista ya está cargada antes de vuestro código: podéis usar la variable <code>partidas</code> en todos los pasos, sin copiarla.</p>
+<pre id="datos"></pre>
+</div>
+
+<div id="pasos"></div>
+</main>
+
+<script>
+const DATOS = String.raw`partidas = [
+    {"jugador": "Ana", "juego": "memoria", "puntos": 1200},
+    {"jugador": "Luis", "juego": "serpiente", "puntos": 2100},
+    {"jugador": "Marta", "juego": "memoria", "puntos": 900},
+    {"jugador": "Pablo", "juego": "tres en raya", "puntos": 0},
+    {"jugador": "Ana", "juego": "serpiente", "puntos": 800},
+    {"jugador": "Marta", "juego": "tres en raya", "puntos": 300},
+    {"jugador": "Luis", "juego": "tres en raya", "puntos": 300},
+    {"jugador": "Ana", "juego": "tres en raya", "puntos": 300},
+    {"jugador": "Marta", "juego": "serpiente", "puntos": 1700},
+    {"jugador": "Pablo", "juego": "memoria", "puntos": 600},
+    {"jugador": "Luis", "juego": "serpiente", "puntos": 250},
+    {"jugador": "Ana", "juego": "memoria", "puntos": 1500},
+    {"jugador": "Marta", "juego": "memoria", "puntos": 1300},
+]`;
+
+const PASOS = [
+{
+  titulo: "Paso 1. Primer vistazo a los datos",
+  enunciado: `<p>Cread dos variables:</p>
+<ul><li><code>total_partidas</code>: el número de partidas de la lista.</li>
+<li><code>juegos</code>: una <strong>lista ordenada alfabéticamente</strong> con los nombres de los juegos, sin repetir.</li></ul>`,
+  esperado: `13
+['memoria', 'serpiente', 'tres en raya']`,
+  pista: `<p><code>len()</code> da la longitud de una lista. Para quitar repetidos, guardad los juegos en un conjunto (<code>set()</code>) y después usad <code>sorted()</code>, que devuelve una lista ordenada.</p>`,
+  inicial: String.raw`total_partidas = 0
+juegos = []
+
+print(total_partidas)
+print(juegos)`,
+  prueba: String.raw`_ok(total_partidas == 13, "total_partidas debería valer 13 y vale " + repr(total_partidas))
+_ok(isinstance(juegos, list), "juegos tiene que ser una lista, no " + type(juegos).__name__)
+_ok(juegos == ["memoria", "serpiente", "tres en raya"], "juegos no es correcta: " + repr(juegos))`
+},
+{
+  titulo: "Paso 2. Puntos de un jugador",
+  enunciado: `<p>Escribid la función <code>puntos_de(jugador)</code>, que devuelve la suma de los puntos de todas las partidas de ese jugador. Si el jugador no tiene partidas, devuelve 0.</p>`,
+  esperado: `3800
+600
+0`,
+  pista: `<p>Empezad con una variable <code>suma = 0</code>, recorred <code>partidas</code> con un <code>for</code> y sumad <code>partida["puntos"]</code> cuando <code>partida["jugador"] == jugador</code>. Al final, <code>return suma</code>.</p>`,
+  inicial: String.raw`def puntos_de(jugador):
+    pass
+
+
+print(puntos_de("Ana"))
+print(puntos_de("Pablo"))
+print(puntos_de("Irene"))`,
+  prueba: String.raw`_ok(puntos_de("Ana") == 3800, "puntos_de('Ana') debería devolver 3800 y devuelve " + repr(puntos_de("Ana")))
+_ok(puntos_de("Luis") == 2650, "puntos_de('Luis') debería devolver 2650")
+_ok(puntos_de("Pablo") == 600, "puntos_de('Pablo') debería devolver 600")
+_ok(puntos_de("Irene") == 0, "Un jugador sin partidas debería tener 0 puntos")`
+},
+{
+  titulo: "Paso 3. Partidas de un juego",
+  enunciado: `<p>Escribid la función <code>partidas_de_juego(juego)</code>, que devuelve una lista con las partidas (los diccionarios completos) de ese juego. Si no hay ninguna, devuelve una lista vacía.</p>
+<p>Intentad hacerlo con una <strong>comprensión de listas</strong>.</p>`,
+  esperado: `4
+[]`,
+  pista: `<p>Una comprensión con condición tiene esta forma: <code>[elemento for elemento in lista if condición]</code>.</p>`,
+  inicial: String.raw`def partidas_de_juego(juego):
+    pass
+
+
+print(len(partidas_de_juego("serpiente")))
+print(partidas_de_juego("ajedrez"))`,
+  prueba: String.raw`r = partidas_de_juego("serpiente")
+_ok(isinstance(r, list), "La función tiene que devolver una lista")
+_ok(len(r) == 4, "Hay 4 partidas de serpiente y la función devuelve " + str(len(r)))
+_ok(all(p["juego"] == "serpiente" for p in r), "Alguna partida devuelta no es de serpiente")
+_ok(len(partidas_de_juego("memoria")) == 5, "Hay 5 partidas de memoria")
+_ok(partidas_de_juego("ajedrez") == [], "Con un juego sin partidas tiene que devolver []")`
+},
+{
+  titulo: "Paso 4. La mejor partida",
+  enunciado: `<p>Escribid la función <code>mejor_partida()</code>, que devuelve el diccionario de la partida con más puntos.</p>`,
+  esperado: `{'jugador': 'Luis', 'juego': 'serpiente', 'puntos': 2100}`,
+  pista: `<p>Guardad la primera partida en una variable <code>mejor</code> y recorred las demás: si una tiene más puntos que <code>mejor</code>, pasa a ser la mejor. También se puede hacer en una línea con <code>max(partidas, key=lambda p: p["puntos"])</code>.</p>`,
+  inicial: String.raw`def mejor_partida():
+    pass
+
+
+print(mejor_partida())`,
+  prueba: String.raw`m = mejor_partida()
+_ok(isinstance(m, dict), "La función tiene que devolver un diccionario y devuelve " + type(m).__name__)
+_ok(m == {"jugador": "Luis", "juego": "serpiente", "puntos": 2100}, "Esa no es la partida con más puntos: " + repr(m))`
+},
+{
+  titulo: "Paso 5. Totales por jugador",
+  enunciado: `<p>Cread el diccionario <code>totales</code>, que tiene como clave el nombre de cada jugador y como valor la suma de sus puntos. Hacedlo recorriendo <code>partidas</code> una sola vez, sin usar <code>puntos_de</code>.</p>`,
+  esperado: `{'Ana': 3800, 'Luis': 2650, 'Marta': 4200, 'Pablo': 600}`,
+  pista: `<p>Empezad con <code>totales = {}</code>. Para cada partida, si el jugador todavía no está en el diccionario, ponedlo con 0; después sumadle los puntos. Con <code>totales.get(nombre, 0)</code> lo podéis hacer en una sola línea.</p>`,
+  inicial: String.raw`totales = {}
+
+# Recorred las partidas aquí
+
+
+print(totales)`,
+  prueba: String.raw`_ok(isinstance(totales, dict), "totales tiene que ser un diccionario")
+_ok(totales == {"Ana": 3800, "Luis": 2650, "Marta": 4200, "Pablo": 600}, "totales no es correcto: " + repr(totales))`
+},
+{
+  titulo: "Paso 6. Clasificación",
+  enunciado: `<p>Escribid la función <code>ranking()</code>, que devuelve una lista de tuplas <code>(jugador, puntos)</code> ordenada de más a menos puntos. Usad el diccionario <code>totales</code> del paso anterior.</p>`,
+  esperado: `[('Marta', 4200), ('Ana', 3800), ('Luis', 2650), ('Pablo', 600)]`,
+  pista: `<p><code>totales.items()</code> da las parejas (clave, valor). <code>sorted()</code> admite <code>key=lambda t: t[1]</code> para ordenar por el segundo elemento y <code>reverse=True</code> para ordenar de mayor a menor.</p>`,
+  inicial: String.raw`def ranking():
+    pass
+
+
+print(ranking())`,
+  prueba: String.raw`r = ranking()
+_ok(isinstance(r, list), "ranking() tiene que devolver una lista")
+_ok(all(isinstance(t, tuple) for t in r), "Cada elemento de la lista tiene que ser una tupla")
+_ok(r == [("Marta", 4200), ("Ana", 3800), ("Luis", 2650), ("Pablo", 600)], "El orden no es correcto: " + repr(r))`
+},
+{
+  titulo: "Paso 7. Niveles",
+  enunciado: `<p>Escribid la función <code>nivel(puntos)</code>, que devuelve el nivel que corresponde a unos puntos:</p>
+<ul><li>menos de 1000: <code>"Bronce"</code>;</li>
+<li>de 1000 a 2999: <code>"Plata"</code>;</li>
+<li>3000 o más: <code>"Oro"</code>.</li></ul>
+<p>Si los puntos son negativos, la función lanza la excepción <code>ValueError</code> con el mensaje <code>"Los puntos no pueden ser negativos"</code>.</p>`,
+  esperado: `Bronce
+Plata
+Oro
+Los puntos no pueden ser negativos`,
+  pista: `<p>Usad <code>if</code>, <code>elif</code> y <code>else</code>. Para lanzar la excepción: <code>raise ValueError("...")</code>. Comprobad primero si es negativo.</p>`,
+  inicial: String.raw`def nivel(puntos):
+    pass
+
+
+print(nivel(600))
+print(nivel(2650))
+print(nivel(4200))
+try:
+    nivel(-5)
+except ValueError as error:
+    print(error)`,
+  prueba: String.raw`for p, n in [(0, "Bronce"), (999, "Bronce"), (1000, "Plata"), (2999, "Plata"), (3000, "Oro"), (9000, "Oro")]:
+    _ok(nivel(p) == n, "nivel(" + str(p) + ") debería devolver " + repr(n) + " y devuelve " + repr(nivel(p)))
+try:
+    nivel(-1)
+    _ok(False, "nivel(-1) tendría que lanzar ValueError")
+except ValueError as e:
+    _ok(str(e) == "Los puntos no pueden ser negativos", "El mensaje del error no es el pedido: " + repr(str(e)))`
+},
+{
+  titulo: "Paso 8. La clase Jugador",
+  enunciado: `<p>Escribid la clase <code>Jugador</code>:</p>
+<ul><li>al crearla recibe el nombre: <code>Jugador("Ana")</code>. Guarda el atributo <code>nombre</code> y el atributo <code>puntos</code>, una lista vacía;</li>
+<li>el método <code>anadir(puntos)</code> añade unos puntos a la lista;</li>
+<li>el método <code>total()</code> devuelve la suma de la lista;</li>
+<li>el método <code>media()</code> devuelve la media, o 0 si la lista está vacía;</li>
+<li>al convertirla en texto con <code>str()</code> o <code>print()</code> se ve así: <code>Ana (2 partidas, 2000 puntos)</code>.</li></ul>`,
+  esperado: `0
+Ana (2 partidas, 2000 puntos)
+1000.0`,
+  pista: `<p>El constructor es <code>__init__(self, nombre)</code> y el texto lo da <code>__str__(self)</code>, que devuelve una f-string. Dentro de los métodos, los atributos se usan con <code>self.</code>: <code>self.puntos</code>. Para la suma, <code>sum()</code>.</p>`,
+  inicial: String.raw`class Jugador:
+    pass
+
+
+ana = Jugador("Ana")
+print(ana.media())
+ana.anadir(1200)
+ana.anadir(800)
+print(ana)
+print(ana.media())`,
+  prueba: String.raw`j = Jugador("Ana")
+_ok(j.nombre == "Ana", "El atributo nombre no se guarda bien")
+_ok(j.puntos == [], "Al crear el jugador, puntos tiene que ser una lista vacía")
+_ok(j.media() == 0, "La media de un jugador sin partidas tiene que ser 0")
+j.anadir(1200)
+j.anadir(800)
+_ok(j.puntos == [1200, 800], "anadir() no añade los puntos a la lista: " + repr(j.puntos))
+_ok(j.total() == 2000, "total() debería devolver 2000")
+_ok(j.media() == 1000, "media() debería devolver 1000")
+_ok(str(j) == "Ana (2 partidas, 2000 puntos)", "El texto no es el pedido: " + repr(str(j)))
+otro = Jugador("Luis")
+_ok(otro.puntos == [], "Cada jugador tiene que tener su propia lista de puntos")`
+},
+{
+  titulo: "Paso 9. Registrar una partida",
+  enunciado: `<p>Escribid la función <code>registrar(lista, jugador, juego, puntos)</code>, que añade a <code>lista</code> una partida nueva (un diccionario con las mismas claves que las de los datos) y devuelve cuántas partidas tiene la lista después de añadirla.</p>
+<p>Antes de añadirla comprueba los datos. Lanza <code>ValueError</code>, sin añadir nada, si:</p>
+<ul><li>el juego no está en la lista <code>juegos</code> del paso 1, con el mensaje <code>"Juego desconocido"</code>;</li>
+<li>los puntos son negativos, con el mensaje <code>"Los puntos no pueden ser negativos"</code>.</li></ul>`,
+  esperado: `14
+Juego desconocido
+14`,
+  pista: `<p>Comprobad los dos errores al principio con <code>if</code> y <code>raise</code>. Si no hay error, usad <code>lista.append({...})</code> y devolved <code>len(lista)</code>. El operador <code>not in</code> dice si un elemento no está en una lista.</p>`,
+  inicial: String.raw`def registrar(lista, jugador, juego, puntos):
+    pass
+
+
+print(registrar(partidas, "Irene", "memoria", 500))
+try:
+    registrar(partidas, "Irene", "ajedrez", 100)
+except ValueError as error:
+    print(error)
+print(len(partidas))`,
+  prueba: String.raw`l = []
+_ok(registrar(l, "Irene", "memoria", 500) == 1, "Tras añadir una partida a una lista vacía tiene que devolver 1")
+_ok(l == [{"jugador": "Irene", "juego": "memoria", "puntos": 500}], "La partida añadida no es correcta: " + repr(l))
+try:
+    registrar(l, "Irene", "ajedrez", 100)
+    _ok(False, "Con un juego desconocido tendría que lanzar ValueError")
+except ValueError as e:
+    _ok(str(e) == "Juego desconocido", "El mensaje no es el pedido: " + repr(str(e)))
+try:
+    registrar(l, "Irene", "memoria", -5)
+    _ok(False, "Con puntos negativos tendría que lanzar ValueError")
+except ValueError as e:
+    _ok(str(e) == "Los puntos no pueden ser negativos", "El mensaje no es el pedido: " + repr(str(e)))
+_ok(len(l) == 1, "Si los datos son incorrectos no se tiene que añadir nada")`
+},
+{
+  titulo: "Paso 10. Informe final",
+  enunciado: `<p>Escribid la función <code>informe()</code>, que devuelve un texto con una línea por jugador, en el orden de la clasificación, con su posición, sus puntos y su nivel. Usad <code>ranking()</code> y <code>nivel()</code>.</p>
+<p>Las líneas se separan con un salto de línea y la última no lleva salto al final.</p>`,
+  esperado: `1. Marta - 4200 puntos - Oro
+2. Ana - 3800 puntos - Oro
+3. Luis - 2650 puntos - Plata
+4. Pablo - 600 puntos - Bronce`,
+  pista: `<p><code>enumerate(ranking(), start=1)</code> da la posición y la tupla a la vez. Guardad cada línea en una lista y unidlas al final con <code>"\\n".join(lineas)</code>.</p>`,
+  inicial: String.raw`def informe():
+    pass
+
+
+print(informe())`,
+  prueba: String.raw`t = informe()
+_ok(isinstance(t, str), "informe() tiene que devolver un texto (str), no imprimirlo")
+esperado = "1. Marta - 4200 puntos - Oro\n2. Ana - 3800 puntos - Oro\n3. Luis - 2650 puntos - Plata\n4. Pablo - 600 puntos - Bronce"
+lineas = t.split("\n")
+_ok(len(lineas) == 4, "El informe tiene que tener 4 líneas y tiene " + str(len(lineas)))
+for i, (a, b) in enumerate(zip(lineas, esperado.split("\n")), start=1):
+    _ok(a == b, "La línea " + str(i) + " debería ser " + repr(b) + " y es " + repr(a))`
+}
+];
+
+const CLAVE = "pauf-problema-torneo-v1";
+let estado = { codigo: {}, hecho: {} };
+try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g && g.codigo) estado = g; } catch (e) {}
+function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch (e) {} }
+
+document.getElementById("datos").textContent = DATOS;
+
+const cont = document.getElementById("pasos");
+PASOS.forEach((p, i) => {
+  const caja = document.createElement("section");
+  caja.className = "caja";
+  caja.innerHTML = `
+    <div class="cabecera-paso"><h2>${p.titulo}</h2><span class="etiqueta" id="et${i}">Pendiente</span></div>
+    ${p.enunciado}
+    <p><strong>Salida esperada</strong> con el código de prueba del final del cuadro:</p>
+    <pre></pre>
+    <details><summary>Pista</summary>${p.pista}</details>
+    <textarea id="ed${i}" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <div class="botones">
+      <button data-accion="ejecutar" data-i="${i}" disabled>Ejecutar</button>
+      <button class="principal" data-accion="comprobar" data-i="${i}" disabled>Comprobar</button>
+      <button data-accion="reiniciar" data-i="${i}">Volver al código inicial</button>
+    </div>
+    <div class="salida" id="sal${i}"></div>`;
+  caja.querySelector("pre").textContent = p.esperado;
+  cont.appendChild(caja);
+  const ed = caja.querySelector("textarea");
+  ed.value = estado.codigo[i] !== undefined ? estado.codigo[i] : p.inicial;
+  ajustarAlto(ed);
+  ed.addEventListener("input", () => { estado.codigo[i] = ed.value; guardar(); ajustarAlto(ed); });
+  ed.addEventListener("keydown", (ev) => {
+    if (ev.key === "Tab" && !ev.shiftKey) {
+      ev.preventDefault();
+      const s = ed.selectionStart, f = ed.selectionEnd;
+      ed.value = ed.value.slice(0, s) + "    " + ed.value.slice(f);
+      ed.selectionStart = ed.selectionEnd = s + 4;
+      estado.codigo[i] = ed.value; guardar();
+    }
+  });
+});
+pintarProgreso();
+
+function ajustarAlto(ed) {
+  const lineas = ed.value.split("\n").length;
+  ed.style.height = Math.max(160, lineas * 21 + 24) + "px";
+}
+
+function pintarProgreso() {
+  let n = 0;
+  PASOS.forEach((p, i) => {
+    const et = document.getElementById("et" + i);
+    if (estado.hecho[i]) { n++; et.textContent = "Superado"; et.classList.add("hecho"); }
+    else { et.textContent = "Pendiente"; et.classList.remove("hecho"); }
+  });
+  document.getElementById("contador").textContent = n + " de " + PASOS.length + " pasos superados";
+  document.getElementById("barra").style.width = (100 * n / PASOS.length) + "%";
+}
+
+let py = null;
+let buffer = [];
+
+async function iniciar() {
+  try {
+    py = await loadPyodide();
+    py.setStdout({ batched: (s) => buffer.push(s) });
+    py.setStderr({ batched: (s) => buffer.push(s) });
+    document.getElementById("cargando").textContent = "Python listo.";
+    document.querySelectorAll("button[disabled]").forEach(b => b.disabled = false);
+  } catch (e) {
+    document.getElementById("cargando").textContent =
+      "No se ha podido cargar Python. Comprobad la conexión a Internet y recargad la página.";
+  }
+}
+iniciar();
+
+function resumirError(e) {
+  const texto = String(e && e.message ? e.message : e);
+  const lineas = texto.trim().split("\n");
+  let num = null;
+  for (const l of lineas) {
+    const m = l.match(/File "<exec>", line (\d+)/);
+    if (m) num = m[1];
+  }
+  const ultima = lineas[lineas.length - 1];
+  return (num ? "Error en la línea " + num + " de tu código:\n" : "Error:\n") + ultima;
+}
+
+function ejecutarHasta(i) {
+  const ns = py.globals.get("dict")();
+  py.runPython(DATOS, { globals: ns });
+  py.runPython(`def _ok(condicion, mensaje):
+    if not condicion:
+        raise AssertionError(mensaje)
+`, { globals: ns });
+  for (let j = 0; j < i; j++) {
+    buffer = [];
+    const codigo = document.getElementById("ed" + j).value;
+    try { py.runPython(codigo, { globals: ns }); }
+    catch (e) { throw { paso: j, error: e }; }
+  }
+  buffer = [];
+  try { py.runPython(document.getElementById("ed" + i).value, { globals: ns }); }
+  catch (e) { throw { paso: i, error: e, salida: buffer.join("\n") }; }
+  return { ns, salida: buffer.join("\n") };
+}
+
+function mostrar(i, texto, clase) {
+  const s = document.getElementById("sal" + i);
+  s.textContent = texto;
+  s.className = "salida" + (clase ? " " + clase : "");
+}
+
+function ejecutar(i, comprobar) {
+  if (!py) return;
+  let r;
+  try { r = ejecutarHasta(i); }
+  catch (x) {
+    if (x.paso !== undefined && x.paso !== i) {
+      mostrar(i, "El paso " + (x.paso + 1) + " tiene un error y hay que corregirlo antes:\n" + resumirError(x.error), "mal");
+    } else {
+      mostrar(i, (x.salida ? x.salida + "\n\n" : "") + resumirError(x.error), "mal");
+    }
+    if (comprobar) { estado.hecho[i] = false; guardar(); pintarProgreso(); }
+    return;
+  }
+  if (!comprobar) { mostrar(i, r.salida || "(El programa no ha mostrado nada)", ""); return; }
+  buffer = [];
+  try {
+    py.runPython(PASOS[i].prueba, { globals: r.ns });
+    estado.hecho[i] = true;
+    mostrar(i, "Correcto. Paso superado.\n\nSalida de tu programa:\n" + r.salida, "ok");
+  } catch (e) {
+    estado.hecho[i] = false;
+    const t = String(e.message || e).trim().split("\n");
+    const ultima = t[t.length - 1];
+    const msg = ultima.startsWith("AssertionError: ") ? "Todavía no es correcto: " + ultima.slice(16) : resumirError(e);
+    mostrar(i, msg + "\n\nSalida de tu programa:\n" + r.salida, "mal");
+  }
+  guardar(); pintarProgreso();
+}
+
+cont.addEventListener("click", (ev) => {
+  const b = ev.target.closest("button");
+  if (!b) return;
+  const i = Number(b.dataset.i);
+  if (b.dataset.accion === "ejecutar") ejecutar(i, false);
+  if (b.dataset.accion === "comprobar") ejecutar(i, true);
+  if (b.dataset.accion === "reiniciar") {
+    if (!confirm("¿Borrar tu código de este paso y volver al inicial?")) return;
+    const ed = document.getElementById("ed" + i);
+    ed.value = PASOS[i].inicial; estado.codigo[i] = ed.value; estado.hecho[i] = false;
+    guardar(); pintarProgreso(); ajustarAlto(ed); mostrar(i, "", "");
+  }
+});
+</script>
+</body>
+</html>
