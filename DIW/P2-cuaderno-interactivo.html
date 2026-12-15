@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P2 · Cuaderno de app.js</title>
+<style>
+  :root {
+    --fondo: #f3f4f6; --papel: #ffffff; --tinta: #111827; --suave: #374151; --tenue: #6b7280;
+    --linea: #d1d5db; --acento: #1d4ed8; --acento-oscuro: #1e40af; --ok: #166534; --ok-fondo: #dcfce7;
+    --error: #b91c1c; --error-fondo: #fee2e2; --codigo: #1f2937; --codigo-texto: #f9fafb; --naranja: #c2410c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta);
+         font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.5; }
+  header.cabecera { background: var(--papel); border-bottom: 1px solid var(--linea); padding: 16px; position: sticky; top: 0; z-index: 5; }
+  .envoltura { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+  header.cabecera .envoltura { padding: 0; }
+  .antetitulo { margin: 0; color: var(--tenue); font-size: .85rem; }
+  h1 { margin: 2px 0 0; font-size: clamp(1.4rem, 3.5vw, 1.9rem); }
+  .progreso { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .barra-progreso { flex: 1; min-width: 180px; height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; }
+  .barra-progreso span { display: block; height: 100%; width: 0; background: var(--acento); transition: width .3s ease-out; }
+  .indice { display: flex; gap: 4px 14px; flex-wrap: wrap; margin-top: 8px; font-size: .88rem; }
+  .indice a { color: var(--acento); text-decoration: none; }
+  .indice a:hover { text-decoration: underline; }
+  .indice a.hecho { color: var(--ok); font-weight: 600; }
+  .indice .grupo { color: var(--tenue); font-weight: 600; }
+  main { padding: 24px 0 48px; }
+  .caja { background: var(--papel); border: 1px solid var(--linea); border-radius: 6px; padding: 14px 18px; margin-bottom: 20px; }
+  .caja h2 { margin: 0 0 6px; font-size: 1.15rem; }
+  .caja p, .caja li { color: var(--suave); }
+  .caja p { margin: 6px 0; }
+  .caja ul, .caja ol { margin: 6px 0; padding-left: 22px; }
+  .estado-guardado { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+  .estado-guardado pre { margin: 0; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px 10px;
+                         font-family: Consolas, "Courier New", monospace; font-size: .82rem; white-space: pre-wrap; word-break: break-word; }
+  .fase { margin: 40px 0 8px; font-size: 1.7rem; border-bottom: 2px solid var(--tinta); padding-bottom: 6px; scroll-margin-top: 150px; }
+  .fase + p { color: var(--suave); margin-top: 6px; }
+  .paso { background: var(--papel); border: 1px solid var(--linea); border-radius: 6px; padding: 20px; margin-bottom: 22px; scroll-margin-top: 150px; }
+  .paso.superado { border-left: 5px solid #16a34a; }
+  .paso.hecho-antes { border-top: 5px solid #9ca3af; }
+  .paso h3 { margin: 0 0 4px; font-size: 1.25rem; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .numero { color: var(--tenue); font-weight: 600; }
+  .paso.superado .numero { color: #16a34a; }
+  .etiqueta { font-family: Consolas, "Courier New", monospace; font-size: .8rem; font-weight: 400; color: var(--tenue); }
+  .explicacion { color: var(--suave); margin: 6px 0 12px; overflow-wrap: anywhere; }
+  .explicacion p { margin: 6px 0; }
+  .explicacion ul, .explicacion ol { margin: 6px 0; padding-left: 22px; }
+  .explicacion pre { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px 12px; margin: 8px 0;
+                     font-family: Consolas, "Courier New", monospace; font-size: .86rem; overflow-x: auto; color: var(--tinta); }
+  code { background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 3px; padding: 0 4px; font-size: .92em; color: var(--tinta); }
+  .proyecto { background: #fff7ed; border-left: 4px solid var(--naranja); border-radius: 4px; padding: 8px 14px; margin: 10px 0 14px; color: var(--suave); }
+  .proyecto strong { color: var(--naranja); }
+  .proyecto ul { margin: 4px 0; padding-left: 22px; }
+  .rejilla { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; }
+  .rejilla > div { min-width: 0; }
+  .rejilla > div:last-child { position: sticky; top: 170px; align-self: start; }
+  @media (max-width: 900px) { .rejilla, .estado-guardado { grid-template-columns: minmax(0, 1fr); } header.cabecera { position: static; } .rejilla > div:last-child { position: static; } }
+  .titulo-panel { display: block; margin: 0 0 6px; font-size: .8rem; font-weight: 600; color: var(--tenue); }
+  details.html-pantalla { margin: 0 0 10px; }
+  details.html-pantalla summary { cursor: pointer; font-size: .85rem; color: var(--acento); }
+  details.html-pantalla pre { margin: 6px 0 0; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px 10px;
+                              font-family: Consolas, "Courier New", monospace; font-size: .8rem; overflow-x: auto; max-height: 260px; }
+  textarea { width: 100%; resize: vertical; background: var(--codigo); color: var(--codigo-texto);
+             border: 0; border-radius: 6px; padding: 12px; font-family: Consolas, "Courier New", monospace;
+             font-size: .9rem; line-height: 1.5; tab-size: 2; margin-bottom: 8px; }
+  textarea:focus-visible, button:focus-visible, a:focus-visible, select:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  .botones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  button { font: inherit; border: 1px solid transparent; border-radius: 6px; padding: 6px 16px; cursor: pointer; }
+  .ejecutar { background: var(--acento); color: #fff; font-weight: 600; }
+  .ejecutar:hover { background: var(--acento-oscuro); }
+  .secundario { background: var(--papel); border-color: var(--linea); color: var(--tinta); }
+  .secundario:hover { background: #f3f4f6; }
+  iframe { width: 100%; border: 1px solid var(--linea); border-radius: 6px; background: #fff; }
+  iframe.oculto { display: none; }
+  .consola { margin-top: 10px; background: var(--codigo); color: #e5e7eb; border-radius: 6px; padding: 10px 12px; min-height: 48px; max-height: 180px; overflow-y: auto;
+             font-family: Consolas, "Courier New", monospace; font-size: .83rem; white-space: pre-wrap; word-break: break-word; }
+  .consola .err { color: #fca5a5; }
+  .consola .nav { color: #93c5fd; }
+  .consola .vacia { color: #9ca3af; }
+  .resultado { margin-top: 12px; border-radius: 6px; padding: 8px 12px; font-weight: 600; display: none; }
+  .resultado.ok { display: block; background: var(--ok-fondo); color: var(--ok); }
+  .resultado.mal { display: block; background: var(--error-fondo); color: var(--error); }
+  .resultado.espera { display: block; background: #f3f4f6; color: var(--tenue); }
+  .pista { margin-top: 10px; background: #f9fafb; border-left: 4px solid var(--acento); padding: 8px 12px; color: var(--suave); overflow-wrap: anywhere; }
+  table.pruebas { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  table.pruebas th, table.pruebas td { border: 1px solid var(--linea); padding: 6px; vertical-align: top; text-align: left; }
+  table.pruebas th { background: #f3f4f6; }
+  table.pruebas input[type=text] { width: 100%; font: inherit; padding: 3px 5px; }
+  table.pruebas select { font: inherit; }
+  table.pruebas textarea { background: #fff; color: var(--tinta); border: 1px solid var(--linea); min-height: 52px; margin: 0; font-family: inherit; font-size: .88rem; padding: 4px 6px; }
+  .tabla-scroll { overflow-x: auto; }
+  footer { text-align: center; color: var(--tenue); font-size: .85rem; padding: 0 16px 32px; }
+</style>
+</head>
+<body>
+<header class="cabecera">
+  <div class="envoltura">
+    <p class="antetitulo">Diseño de Interfaces Web · Proyecto · P2 Multimedia e interacción</p>
+    <h1>Cuaderno de app.js: fases 4 y 5</h1>
+    <div class="progreso">
+      <div class="barra-progreso" aria-hidden="true"><span id="barra-progreso"></span></div>
+      <strong id="contador" aria-live="polite"></strong>
+      <button type="button" class="secundario" id="descargar-js">Descargar app.js</button>
+      <button type="button" class="secundario" id="descargar-json">Descargar articulos.json</button>
+    </div>
+    <nav class="indice" id="indice" aria-label="Pasos del cuaderno"></nav>
+  </div>
+</header>
+
+<main class="envoltura">
+  <section class="caja" aria-labelledby="como">
+    <h2 id="como">Cómo funciona el cuaderno</h2>
+    <ul>
+      <li>Cada paso es una parte de <code>js/app.js</code>. Todas las celdas juntas, en orden, forman el archivo completo:
+        el botón <b>Descargar app.js</b> lo genera.</li>
+      <li>Al pulsar <b>Ejecutar</b> (o Ctrl + Intro) se carga el <code>app.js</code> completo, con todas las celdas, en una
+        pantalla parecida a la vuestra (tienda, personaje…), igual que en el proyecto, donde el mismo archivo se carga en las seis pantallas.
+        Por eso cada parte tiene que ir dentro de su <code>if</code>: en las pantallas donde no está su elemento no debe hacer nada.</li>
+      <li>Después, la página <b>comprueba</b> que ese paso funciona y dice qué falta. La comprobación se hace con un estado
+        nuevo, sin tocar el de la vista previa.</li>
+      <li>Los pasos 1 y 2 ya los hicisteis en la sesión del bonus. Si vuestro código es distinto, pegad el vuestro en su
+        celda. Los demás tienen la parte que falta marcada con <code>// COMPLETAD</code>.</li>
+      <li>El código se guarda en este navegador. Al terminar cada paso, copiadlo a vuestro proyecto (con las clases de
+        vuestras tarjetas de la P1) y haced un <i>commit</i>.</li>
+      <li>En el cuaderno no están vuestras imágenes ni vuestros sonidos: las imágenes se sustituyen por un recuadro con el
+        nombre del archivo y los sonidos dan un aviso en la consola. Al cambiar de pantalla (por ejemplo, ir a
+        <code>lobby.html</code>), la vista previa no se mueve: la consola indica a qué pantalla se iría.</li>
+    </ul>
+  </section>
+
+  <section class="caja" aria-labelledby="estado-titulo">
+    <h2 id="estado-titulo">Estado del jugador en la vista previa</h2>
+    <div class="estado-guardado">
+      <pre id="estado-json" aria-live="polite"></pre>
+      <div class="botones" style="flex-direction:column">
+        <button type="button" class="secundario" id="estado-cero">Empezar de cero</button>
+        <button type="button" class="secundario" id="estado-aura">Dar 2.000 de aura</button>
+      </div>
+    </div>
+    <p>Es lo que el <code>app.js</code> guarda con <code>localStorage</code> en la clave <code>minijuegos</code>, compartido por
+      todas las vistas previas, como en el proyecto: lo que compráis en la tienda aparece después en el personaje. Tras
+      cambiarlo aquí, pulsad Ejecutar en el paso que estéis probando.</p>
+  </section>
+
+  <div id="pasos"></div>
+
+  <section class="paso" id="paso-12" aria-labelledby="titulo-12">
+    <h3 id="titulo-12"><span class="numero">12.</span>Pruebas en navegadores y dispositivos <span class="etiqueta">README.md</span></h3>
+    <div class="explicacion">
+      <p>Con la aplicación terminada, probad cada pantalla en <b>dos navegadores de ordenador</b> y en <b>un móvil</b>
+        (real o con el modo dispositivo, Ctrl + Mayús + M). En cada prueba, mirad también la consola (F12): no debe haber errores.</p>
+      <p>Rellenad la tabla, anotad qué falla y cómo lo habéis corregido, y pulsad <b>Copiar en Markdown</b> para pegarla en
+        <code>README.md</code>. Lo que escribís se guarda en este navegador.</p>
+    </div>
+    <div class="tabla-scroll"><table class="pruebas" id="tabla-pruebas"></table></div>
+    <div class="botones" style="margin-top:10px">
+      <button type="button" class="ejecutar" id="copiar-md">Copiar en Markdown</button>
+      <span id="copiado" role="status" style="align-self:center;color:var(--ok)"></span>
+    </div>
+  </section>
+</main>
+
+<footer>Diseño de Interfaces Web · 2.º DAW · P2, fases 4 y 5 · Criterios RA4.f, RA4.b y RA4.g</footer>
+
+<!-- =====================================================================
+     PANTALLAS (HTML fijo de cada pantalla, simplificado)
+     ===================================================================== -->
+<script type="text/plain" id="p-barra"><header class="barra">
+  <strong>Minijuegos</strong>
+  <span>Apodo: <span data-dato="apodo"></span></span>
+  <span>Aura: <span class="barra__aura" data-dato="aura">1.000</span></span>
+</header></script>
+
+<script type="text/plain" id="p-personaje"><div class="personaje">
+  <img src="img/personaje/personaje.webp" alt="Personaje" width="120" height="160">
+  <img data-ranura="calzado" class="capa capa--calzado" alt="" hidden>
+  <img data-ranura="cuerpo" class="capa capa--cuerpo" alt="" hidden>
+  <img data-ranura="cabeza" class="capa capa--cabeza" alt="" hidden>
+  <img data-ranura="accesorio" class="capa capa--accesorio" alt="" hidden>
+</div></script>
+
+<script type="text/plain" id="p-lobby">{{barra}}
+<main>
+  <h1>Lobby</h1>
+  {{personaje}}
+  <button type="button" id="bonus">Cobrar bonus (+100)</button>
+  <p id="aviso-bonus" role="status"></p>
+</main></script>
+
+<script type="text/plain" id="p-tienda">{{barra}}
+<main>
+  <h1>Tienda</h1>
+  <p id="aviso-tienda" role="status"></p>
+  <section id="tienda"></section>
+</main></script>
+
+<script type="text/plain" id="p-personaje-pantalla">{{barra}}
+<main>
+  <h1>Personaje</h1>
+  {{personaje}}
+  <h2>Tus artículos</h2>
+  <ul id="inventario"></ul>
+</main></script>
+
+<script type="text/plain" id="p-configuracion">{{barra}}
+<main>
+  <h1>Configuración</h1>
+  <p><label><input type="checkbox" id="sonido"> Sonido</label></p>
+  <button type="button" id="borrar-cuenta">Borrar la cuenta</button>
+</main></script>
+
+<script type="text/plain" id="p-css">body { font-family: system-ui, sans-serif; margin: 0; color: #1f2937; }
+.barra { display: flex; gap: 16px; align-items: center; background: #14182b; color: #fff; padding: 8px 14px; }
+.barra strong { margin-right: auto; }
+.barra__aura { display: inline-block; font-weight: 700; transition: transform 0.2s; }
+.barra__aura--cambia { transform: scale(1.25); color: #fbbf24; }
+main { padding: 10px 14px; }
+h1 { font-size: 1.25rem; margin: 0 0 8px; }
+h2 { font-size: 1.05rem; margin: 10px 0 4px; }
+button { font: inherit; padding: 4px 10px; }
+#tienda { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+#tienda article { border: 1px solid #d1d5db; border-radius: 8px; padding: 6px; text-align: center; }
+#tienda article h2 { font-size: .95rem; margin: 4px 0; }
+#tienda article p { margin: 2px 0 6px; font-size: .9rem; }
+#tienda img { width: 64px; height: 64px; }
+.personaje { position: relative; width: 120px; height: 160px; margin: 4px 0 8px; }
+.capa { position: absolute; left: 35px; width: 50px; height: 34px; }
+.capa[hidden] { display: none; }
+.capa--cabeza { top: 4px; } .capa--cuerpo { top: 62px; } .capa--calzado { top: 124px; } .capa--accesorio { top: 62px; left: 88px; }
+#inventario { padding-left: 18px; margin: 0; }
+#inventario li { margin: 4px 0; }
+.error { color: #b91c1c; margin: 4px 0; }
+input[aria-invalid="true"] { border: 2px solid #b91c1c; }</script>
+
+<!-- =====================================================================
+     CÓDIGO INICIAL DE CADA PASO
+     ===================================================================== -->
+<script type="text/plain" id="ini-1">// ---------- Estado del jugador ----------
+const ESTADO_INICIAL = { apodo: "", aura: 1000, auraMax: 1000, inventario: [],
+  equipado: { cabeza: null, cuerpo: null, calzado: null, accesorio: null },
+  ultimoBonus: null, sonido: true };
+
+function leerEstado() {
+  const guardado = JSON.parse(localStorage.getItem("minijuegos"));
+  return guardado ?? structuredClone(ESTADO_INICIAL);
+}
+
+function guardarEstado(estado) {
+  localStorage.setItem("minijuegos", JSON.stringify(estado));
+}
+
+const estado = leerEstado();
+
+// ---------- Barra superior ----------
+function pintarBarra() {
+  document.querySelectorAll('[data-dato="aura"]').forEach((el) => {
+    el.textContent = estado.aura.toLocaleString("es-ES", { useGrouping: "always" });
+  });
+  document.querySelectorAll('[data-dato="apodo"]').forEach((el) => {
+    el.textContent = estado.apodo;
+  });
+}
+
+pintarBarra();
+</script>
+
+<script type="text/plain" id="ini-2">// ---------- Cambiar el aura ----------
+function cambiarAura(cantidad) {
+  estado.aura = estado.aura + cantidad;
+  if (estado.aura > estado.auraMax) {
+    estado.auraMax = estado.aura;
+  }
+  guardarEstado(estado);
+  pintarBarra();
+  animarAura();          // paso 9
+}
+
+// ---------- Bonus diario (lobby) ----------
+const botonBonus = document.querySelector("#bonus");
+
+function hoy() {
+  return new Date().toLocaleDateString("sv-SE");
+}
+
+function cobrarBonus() {
+  if (estado.ultimoBonus === hoy()) return false;
+  estado.ultimoBonus = hoy();
+  cambiarAura(100);
+  return true;
+}
+
+function pintarBonus() {
+  const cobrado = estado.ultimoBonus === hoy();
+  botonBonus.disabled = cobrado;
+  document.querySelector("#aviso-bonus").textContent =
+    cobrado ? "Bonus cobrado. Vuelve mañana." : "";
+}
+
+if (botonBonus) {
+  pintarBonus();
+  botonBonus.addEventListener("click", () => {
+    if (cobrarBonus()) {
+      sonar("bonus");    // paso 8
+    }
+    pintarBonus();
+  });
+}
+</script>
+
+<script type="text/plain" id="ini-3">// ---------- Artículos de la tienda ----------
+// let y no const: en el paso 11 se cargarán desde datos/articulos.json
+let ARTICULOS = [
+  { id: 1, nombre: "Gorra roja", ranura: "cabeza", nivel: "basico", precio: 200,
+    imagen: "img/articulos/gorra-roja.webp" },
+  { id: 2, nombre: "Camiseta verde", ranura: "cuerpo", nivel: "basico", precio: 150,
+    imagen: "img/articulos/camiseta-verde.webp" }
+  // COMPLETAD: el resto de vuestros artículos (8 como mínimo, con las cuatro ranuras)
+];
+</script>
+
+<script type="text/plain" id="ini-4">// ---------- Tienda: pintar las tarjetas ----------
+const tienda = document.querySelector("#tienda");
+
+function pintarTienda() {
+  tienda.innerHTML = "";
+  ARTICULOS.forEach((a) => {
+    const comprado = estado.inventario.includes(a.id);
+    const tarjeta = document.createElement("article");
+    tarjeta.innerHTML = `
+      <img src="${a.imagen}" alt="" width="96" height="96">
+      <h2>${a.nombre}</h2>
+      <p>${a.precio} de aura</p>
+      <button type="button" data-id="${a.id}">Comprar</button>`;
+    // COMPLETAD: si está comprado, el botón pone "Comprado" y está desactivado
+
+    tienda.append(tarjeta);
+  });
+}
+
+if (tienda) {
+  pintarTienda();
+}
+</script>
+
+<script type="text/plain" id="ini-5">// ---------- Tienda: comprar ----------
+function comprar(id) {
+  const articulo = ARTICULOS.find((a) => a.id === id);
+  // COMPLETAD
+  //   1. si ya está en el inventario o no hay aura suficiente, devolved false
+  //   2. añadid el id al inventario
+  //   3. restad el precio con cambiarAura
+  //   4. devolved true
+}
+
+if (tienda) {
+  const avisoTienda = document.querySelector("#aviso-tienda");
+
+  tienda.addEventListener("click", (evento) => {
+    if (!evento.target.matches("button")) return;
+    const id = Number(evento.target.dataset.id);
+
+    if (comprar(id)) {
+      sonar("comprar");  // paso 8
+      // COMPLETAD: avisad de la compra (con el nombre del artículo) y volved a pintar la tienda
+
+    } else {
+      sonar("error");    // paso 8
+      avisoTienda.textContent = "No tienes aura suficiente";
+    }
+  });
+}
+</script>
+
+<script type="text/plain" id="ini-6">// ---------- Personaje: equipar ----------
+function equipar(ranura, id) {
+  // COMPLETAD: guardad el id en su ranura de estado.equipado y guardad el estado.
+  // Si el id es null, la ranura queda vacía
+
+}
+
+const inventario = document.querySelector("#inventario");
+
+function pintarPersonaje() {
+  document.querySelectorAll("[data-ranura]").forEach((capa) => {
+    const id = estado.equipado[capa.dataset.ranura];
+    const articulo = ARTICULOS.find((a) => a.id === id);
+    capa.hidden = !articulo;
+    if (articulo) {
+      capa.src = articulo.imagen;
+      capa.alt = articulo.nombre;
+    }
+  });
+}
+
+function pintarInventario() {
+  const comprados = ARTICULOS.filter((a) => estado.inventario.includes(a.id));
+  inventario.innerHTML = "";
+  // COMPLETAD: por cada artículo comprado, un <li> con su nombre y un botón
+  // con data-id. El botón pone "Quitar" si está equipado y "Equipar" si no
+
+}
+
+pintarPersonaje();   // también en el lobby, que tiene el personaje
+
+if (inventario) {
+  pintarInventario();
+
+  inventario.addEventListener("click", (evento) => {
+    if (!evento.target.matches("button")) return;
+    const id = Number(evento.target.dataset.id);
+    const articulo = ARTICULOS.find((a) => a.id === id);
+    // COMPLETAD: si ya está equipado, llamad a equipar con null; si no, con su id.
+    // Después, volved a pintar el personaje y el inventario
+
+  });
+}
+</script>
+
+<script type="text/plain" id="ini-7">// ---------- Configuración ----------
+const interruptorSonido = document.querySelector("#sonido");
+
+if (interruptorSonido) {
+  interruptorSonido.checked = estado.sonido;
+  interruptorSonido.addEventListener("change", () => {
+    // COMPLETAD: guardad en el estado si está marcado
+
+  });
+
+  document.querySelector("#borrar-cuenta").addEventListener("click", () => {
+    if (confirm("Se borrarán el apodo, el aura y los artículos. ¿Seguir?")) {
+      localStorage.removeItem("minijuegos");
+      location.href = "index.html";
+    }
+  });
+}
+</script>
+
+<script type="text/plain" id="ini-8">// ---------- Sonidos ----------
+function sonar(nombre) {
+  // COMPLETAD: solo si estado.sonido es true, reproducid audio/<nombre>.mp3
+
+}
+</script>
+
+<script type="text/plain" id="ini-9">// ---------- Animación del aura ----------
+function animarAura() {
+  const numero = document.querySelector(".barra__aura");
+  if (!numero) return;
+  numero.classList.add("barra__aura--cambia");
+  // COMPLETAD: quitad la clase a los 400 milisegundos con setTimeout
+
+}
+</script>
+
+<script type="text/plain" id="html-10"><main>
+  <h1>Elige tu apodo</h1>
+  <p>Al empezar recibes 1.000 de aura.</p>
+  <form id="form-apodo">
+    <label for="apodo">Apodo</label>
+    <!-- COMPLETAD: required, minlength, maxlength y pattern -->
+    <input id="apodo" name="apodo" aria-describedby="error-apodo">
+    <p id="error-apodo" class="error"></p>
+    <button>Empezar</button>
+  </form>
+</main></script>
+
+<script type="text/plain" id="ini-10">// ---------- Formulario de apodo (apodo.html) ----------
+const formApodo = document.querySelector("#form-apodo");
+
+function mensajeApodo(campo) {
+  // COMPLETAD: según campo.validity, devolved el texto del error, o "" si es válido
+
+  return "";
+}
+
+if (formApodo) {
+  formApodo.noValidate = true;   // sin globos del navegador: los mensajes los ponemos nosotros
+  const campo = document.querySelector("#apodo");
+  const error = document.querySelector("#error-apodo");
+
+  formApodo.addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    // COMPLETAD
+    //   1. escribid mensajeApodo(campo) en #error-apodo
+    //   2. aria-invalid a "true" si hay error y a "false" si no
+    //   3. si es válido: guardad el apodo en el estado y pasad a lobby.html
+
+  });
+}
+</script>
+
+<script type="text/plain" id="json-11">[
+  { "id": 1, "nombre": "Gorra roja", "ranura": "cabeza", "nivel": "basico",
+    "precio": 200, "imagen": "img/articulos/gorra-roja.webp" }
+]
+</script>
+
+<script type="text/plain" id="ini-11">// ---------- Cargar los artículos desde el JSON ----------
+async function cargarArticulos() {
+  // COMPLETAD
+  //   1. pedid "datos/articulos.json" con fetch y esperad la respuesta
+  //   2. convertidla con .json() y guardadla en ARTICULOS
+  //   3. volved a pintar lo que usa los artículos: la tienda (si existe),
+  //      el personaje y el inventario (si existe)
+
+}
+
+cargarArticulos();
+</script>
+
+<script>
+/* =====================================================================
+   PASOS
+   ===================================================================== */
+const PASOS = [
+  { n: 1, fase: 4, hecho: true, titulo: "Estado y barra superior", etiqueta: "localStorage · JSON · data-dato", pantalla: "lobby",
+    explicacion: `<p>Lo hicisteis en la sesión del bonus. El <b>estado</b> es un objeto con todo lo del jugador. Se guarda en el navegador
+      como texto: <code>JSON.stringify</code> lo convierte en texto al guardar y <code>JSON.parse</code> lo vuelve a convertir en objeto al leer.</p>
+      <ul><li><code>??</code> usa <code>ESTADO_INICIAL</code> cuando todavía no hay nada guardado (<code>getItem</code> devuelve <code>null</code>).</li>
+      <li><code>structuredClone</code> hace una copia, para no modificar <code>ESTADO_INICIAL</code>.</li>
+      <li><code>pintarBarra</code> escribe los datos en todos los elementos con <code>data-dato</code>. Cada vez que cambie el estado, hay que <b>guardar</b> y <b>volver a pintar</b>.</li></ul>`,
+    proyecto: ["Al recargar cualquier pantalla, la barra muestra el aura y el apodo guardados.",
+      "En F12 › Application › Local Storage aparece la clave <code>minijuegos</code>."],
+    pista: "Si falla, comparad vuestro código con el de la guía de la fase 4 (paso 2). La barra debe mostrar «1.000» con punto: hace falta <code>{ useGrouping: \"always\" }</code>.",
+    prueba: () => {
+      if (typeof estado === "undefined") return [false, "No existe estado: falta const estado = leerEstado();"];
+      const aura = document.querySelector('[data-dato="aura"]');
+      if (aura.textContent.trim() !== "1.000") return [false, "Al empezar, la barra debe mostrar «1.000» (muestra «" + aura.textContent.trim() + "»)."];
+      estado.aura = 1250; estado.apodo = "Lucia_98"; pintarBarra();
+      if (aura.textContent.trim() !== "1.250") return [false, "Con 1250 de aura, pintarBarra debe escribir «1.250»."];
+      if (document.querySelector('[data-dato="apodo"]').textContent.trim() !== "Lucia_98") return [false, "pintarBarra debe escribir el apodo en [data-dato=\"apodo\"]."];
+      guardarEstado(estado);
+      const g = __guardado();
+      if (!g || g.aura !== 1250) return [false, "guardarEstado debe guardar el estado en localStorage con la clave «minijuegos»."];
+      return [true, "Correcto."]; } },
+
+  { n: 2, fase: 4, hecho: true, titulo: "Bonus diario y cambiarAura", etiqueta: "Date · disabled · role=status", pantalla: "lobby",
+    explicacion: `<p>También de la sesión del bonus. <code>cambiarAura</code> es la única función que cambia el aura: suma (o resta, con un
+      número negativo), guarda y vuelve a pintar. La usan el bonus y la compra.</p>
+      <ul><li><code>hoy()</code> devuelve la fecha como <code>"2026-12-15"</code>. Al cobrar se guarda, y al cargar se compara con la de hoy.</li>
+      <li><code>if (botonBonus)</code> evita el error en las pantallas que no tienen el botón.</li>
+      <li>Tiene ya dos llamadas que haréis funcionar más adelante: <code>animarAura()</code> (paso 9) y <code>sonar("bonus")</code> (paso 8).
+        Las funciones están en sus celdas, todavía sin completar; por eso no dan error.</li></ul>`,
+    proyecto: ["El aura sube 100 y el botón se desactiva. Al recargar, sigue desactivado.",
+      "Para volver a cobrar: en la consola, <code>estado.ultimoBonus = \"2026-01-01\"; guardarEstado(estado);</code> y recargad."],
+    pista: "Comparad con la guía de la fase 4 (paso 3). El botón tiene que tener <code>id=\"bonus\"</code> y el aviso <code>id=\"aviso-bonus\"</code>.",
+    prueba: () => {
+      const b = document.querySelector("#bonus");
+      if (b.disabled) return [false, "Al empezar, el botón de bonus debe estar activo."];
+      b.click();
+      if (estado.aura !== 1100) return [false, "Al cobrar, el aura debe pasar de 1000 a 1100 (está en " + estado.aura + ")."];
+      if (!b.disabled) return [false, "Después de cobrar, el botón debe quedar desactivado."];
+      if (!document.querySelector("#aviso-bonus").textContent.trim()) return [false, "Después de cobrar, #aviso-bonus debe decir cuándo vuelve."];
+      const g = __guardado();
+      if (!g || g.ultimoBonus !== hoy()) return [false, "La fecha del cobro debe guardarse en el estado."];
+      b.disabled = false; b.click();
+      if (estado.aura !== 1100) return [false, "El bonus solo se cobra una vez al día."];
+      return [true, "Correcto."]; } },
+
+  { n: 3, fase: 4, titulo: "Los artículos", etiqueta: "array de objetos", pantalla: "tienda",
+    explicacion: `<p><code>ARTICULOS</code> es un <b>array de objetos</b>: una lista entre corchetes en la que cada artículo es un objeto entre
+      llaves, separado del siguiente por una coma. Escribid los vuestros (los de vuestras imágenes de la fase 1).</p>
+      <ul><li>Al menos <b>8</b> artículos, con las <b>cuatro ranuras</b>: <code>cabeza</code>, <code>cuerpo</code>, <code>calzado</code> y <code>accesorio</code>.</li>
+      <li><code>nivel</code>: <code>basico</code>, <code>bronce</code> o <code>plata</code>. Ranuras y niveles, en minúsculas y sin tildes, porque el código los compara letra a letra.</li>
+      <li><code>id</code> y <code>precio</code> son <b>números</b>, sin comillas, y cada <code>id</code> es distinto.</li>
+      <li><code>imagen</code> es la ruta de la imagen desde la raíz del proyecto, por ejemplo <code>img/articulos/gorra-roja.webp</code>.</li></ul>`,
+    proyecto: ["Cada ruta de <code>imagen</code> corresponde a un archivo que existe (con las mismas mayúsculas y minúsculas: en un servidor Linux no es lo mismo <code>Gorra.webp</code> que <code>gorra.webp</code>)."],
+    pista: "Copiad uno de los objetos, pegadlo detrás de una coma y cambiad sus valores. Un error frecuente es dejar una coma de menos entre dos objetos: la consola dice <i>Unexpected token '{'</i>.",
+    prueba: () => {
+      if (typeof ARTICULOS === "undefined") return [false, "No existe ARTICULOS: revisad la consola, puede haber un error de sintaxis en el paso 3."];
+      return __validarArticulos(ARTICULOS, "ARTICULOS"); } },
+
+  { n: 4, fase: 4, titulo: "Pintar la tienda", etiqueta: "createElement · innerHTML · data-id", pantalla: "tienda",
+    explicacion: `<p>La tienda ya no tiene tarjetas escritas en el HTML: solo un contenedor vacío, <code>&lt;section id="tienda"&gt;</code>.
+      <code>pintarTienda</code> lo vacía y crea una tarjeta por artículo. Así, al añadir un artículo a la lista, aparece su tarjeta sin tocar el HTML.</p>
+      <ul><li>La plantilla entre comillas invertidas (<code>\`…\`</code>) mete los datos con <code>\${a.nombre}</code>. En vuestro proyecto, usad las clases de vuestras tarjetas de la P1.</li>
+      <li><code>data-id</code> guarda en cada botón a qué artículo corresponde. Lo usa el paso 5.</li>
+      <li>Para modificar el botón de <b>esa</b> tarjeta, buscadlo dentro de ella: <code>tarjeta.querySelector("button")</code>. Un botón tiene las propiedades <code>textContent</code> y <code>disabled</code>.</li>
+      <li>Se empieza con <code>tienda.innerHTML = ""</code> porque la función se llama otra vez después de cada compra: sin vaciar, las tarjetas se duplicarían.</li></ul>`,
+    proyecto: ["En <code>tienda.html</code>, quitad las tarjetas de ejemplo y dejad <code>&lt;p id=\"aviso-tienda\" role=\"status\"&gt;&lt;/p&gt;</code> y <code>&lt;section id=\"tienda\"&gt;&lt;/section&gt;</code>.",
+      "Salen todas las tarjetas, con vuestro estilo."],
+    pista: "Después del comentario: <code>if (comprado) { const boton = tarjeta.querySelector(\"button\"); boton.textContent = \"Comprado\"; boton.disabled = true; }</code>",
+    prueba: () => {
+      const t = document.querySelector("#tienda");
+      if (typeof pintarTienda !== "function") return [false, "Falta la función pintarTienda."];
+      const tarjetas = () => t.querySelectorAll("article");
+      if (tarjetas().length !== ARTICULOS.length) return [false, "Tiene que haber una tarjeta (article) por artículo: hay " + tarjetas().length + " tarjetas y " + ARTICULOS.length + " artículos."];
+      const [a, b] = ARTICULOS;
+      if (!t.textContent.includes(a.nombre)) return [false, "Las tarjetas deben mostrar el nombre de cada artículo."];
+      estado.inventario = [a.id]; pintarTienda();
+      if (tarjetas().length !== ARTICULOS.length) return [false, "Al volver a pintar, las tarjetas se duplican: falta tienda.innerHTML = \"\" al principio."];
+      const ba = t.querySelector('button[data-id="' + a.id + '"]'), bb = t.querySelector('button[data-id="' + b.id + '"]');
+      if (!ba || !bb) return [false, "Cada botón debe llevar data-id con el id de su artículo."];
+      if (!ba.disabled || ba.textContent.trim() !== "Comprado") return [false, "Un artículo del inventario debe tener el botón desactivado y con el texto «Comprado»."];
+      if (bb.disabled || bb.textContent.trim() !== "Comprar") return [false, "Un artículo que no se ha comprado debe tener el botón «Comprar» activo."];
+      return [true, "Correcto."]; } },
+
+  { n: 5, fase: 4, titulo: "Comprar", etiqueta: "find · includes · delegación de eventos", pantalla: "tienda",
+    explicacion: `<p>Se separan la <b>regla</b> y la <b>pantalla</b>:</p>
+      <ul><li><code>comprar(id)</code> solo aplica la regla: devuelve <code>false</code> si no se puede comprar y, si se puede, añade el
+        artículo, resta el aura y devuelve <code>true</code>. No toca el HTML.</li>
+      <li>El <code>addEventListener</code> está en el <b>contenedor</b>, no en cada botón: un solo escuchador sirve para todos, también
+        para los botones que se crean de nuevo al repintar. <code>evento.target</code> es el elemento pulsado.</li>
+      <li><code>dataset.id</code> siempre es un texto. Se convierte con <code>Number</code> porque <code>"1" === 1</code> es <code>false</code>.</li>
+      <li>Añadid el id al inventario <b>antes</b> de llamar a <code>cambiarAura</code>, que es la que guarda el estado.</li>
+      <li>El aura nunca baja de 0: si el precio es mayor que el aura, no se compra.</li></ul>
+      <p>Probadlo en la vista previa: comprad hasta quedaros sin aura y usad «Dar 2.000 de aura» arriba.</p>`,
+    proyecto: ["Al comprar, baja el aura y el botón pasa a «Comprado». Al recargar, sigue igual.",
+      "Un artículo que cuesta justo el aura que tenéis se puede comprar, y el aura queda en 0.",
+      "Uno más caro muestra el aviso y no cambia nada."],
+    pista: "En <code>comprar</code>: <code>if (estado.inventario.includes(id) || estado.aura &lt; articulo.precio) return false;</code>, luego <code>estado.inventario.push(id);</code>, <code>cambiarAura(-articulo.precio);</code> y <code>return true;</code>. En el escuchador: <code>avisoTienda.textContent = \"Has comprado \" + ARTICULOS.find((a) =&gt; a.id === id).nombre;</code> y <code>pintarTienda();</code>",
+    prueba: () => {
+      const t = document.querySelector("#tienda"), aviso = document.querySelector("#aviso-tienda");
+      if (typeof comprar !== "function") return [false, "Falta la función comprar."];
+      const [a, b] = ARTICULOS;
+      estado.aura = a.precio; estado.inventario = []; pintarTienda(); pintarBarra();
+      t.querySelector('button[data-id="' + a.id + '"]').click();
+      if (!estado.inventario.includes(a.id)) return [false, "Al comprar, el id del artículo debe añadirse a estado.inventario."];
+      if (estado.aura !== 0) return [false, "Con el aura justa, la compra se hace y el aura queda en 0 (queda en " + estado.aura + ")."];
+      const g = __guardado();
+      if (!g || !g.inventario.includes(a.id)) return [false, "El inventario no se ha guardado: añadid el id antes de llamar a cambiarAura."];
+      if (!aviso.textContent.includes(a.nombre)) return [false, "Tras comprar, #aviso-tienda debe decir qué se ha comprado, con el nombre del artículo."];
+      const ba = t.querySelector('button[data-id="' + a.id + '"]');
+      if (!ba || !ba.disabled) return [false, "Tras comprar, hay que volver a pintar la tienda para que el botón pase a «Comprado»."];
+      t.querySelector('button[data-id="' + b.id + '"]').click();
+      if (estado.inventario.includes(b.id) || estado.aura !== 0) return [false, "Sin aura suficiente no se compra ni cambia el aura."];
+      if (aviso.textContent.trim() !== "No tienes aura suficiente") return [false, "Sin aura suficiente, #aviso-tienda debe decir «No tienes aura suficiente»."];
+      estado.aura = 5000;
+      if (comprar(a.id) !== false || estado.aura !== 5000) return [false, "Lo que ya está en el inventario no se puede volver a comprar: comprar debe devolver false."];
+      const antes = __errores.length;
+      t.querySelector("h2").click();
+      if (__errores.length > antes) return [false, "Al pulsar en la tienda fuera de un botón hay un error: " + __errores[antes]];
+      return [true, "Correcto."]; } },
+
+  { n: 6, fase: 4, titulo: "Equipar y quitar", etiqueta: "estado.equipado[ranura] · filter", pantalla: "personaje",
+    explicacion: `<p>El personaje es una imagen base con una imagen encima por <b>ranura</b>. <code>estado.equipado</code> guarda qué artículo
+      lleva en cada una (<code>null</code> si ninguno).</p>
+      <ul><li>Los corchetes permiten usar una variable como nombre de propiedad: si <code>ranura</code> vale <code>"cabeza"</code>,
+        <code>estado.equipado[ranura]</code> es lo mismo que <code>estado.equipado.cabeza</code>.</li>
+      <li>Como en cada ranura cabe un artículo, equipar otro de la misma ranura sustituye al anterior sin hacer nada más.</li>
+      <li><code>pintarPersonaje</code> (ya hecha) muestra u oculta cada capa. <code>pintarInventario</code> crea un <code>&lt;li&gt;</code> por
+        artículo comprado, igual que <code>pintarTienda</code> crea tarjetas.</li>
+      <li>El botón dice «Quitar» si <code>estado.equipado[a.ranura] === a.id</code>.</li></ul>
+      <p>En la vista previa salen los artículos que hayáis comprado en el paso 5.</p>`,
+    proyecto: ["Solo aparece lo comprado. Al equipar una segunda prenda en la misma ranura, sustituye a la primera.",
+      "Al recargar, el personaje sigue vestido igual, también en el lobby.",
+      "En el CSS: <code>.capa { position: absolute; }</code> y <code>.capa[hidden] { display: none; }</code>, con las medidas de vuestras imágenes."],
+    pista: "<code>equipar</code>: <code>estado.equipado[ranura] = id; guardarEstado(estado);</code>. En <code>pintarInventario</code>, un <code>comprados.forEach((a) =&gt; { … })</code> con <code>document.createElement(\"li\")</code>, <code>li.innerHTML = a.nombre + ' &lt;button type=\"button\" data-id=\"' + a.id + '\"&gt;' + texto + '&lt;/button&gt;'</code> e <code>inventario.append(li)</code>. En el escuchador: <code>if (estado.equipado[articulo.ranura] === id) equipar(articulo.ranura, null); else equipar(articulo.ranura, id);</code> y las dos funciones de pintar.",
+    prueba: () => {
+      const inv = document.querySelector("#inventario");
+      if (typeof equipar !== "function") return [false, "Falta la función equipar."];
+      const a = ARTICULOS[0];
+      const b = ARTICULOS.find((x) => x !== a && x.ranura === a.ranura);
+      const c = ARTICULOS.find((x) => x.ranura !== a.ranura);
+      estado.inventario = [a.id, c.id].concat(b ? [b.id] : []);
+      estado.equipado = { cabeza: null, cuerpo: null, calzado: null, accesorio: null };
+      pintarPersonaje(); pintarInventario();
+      const lis = inv.querySelectorAll("li");
+      if (lis.length !== estado.inventario.length) return [false, "#inventario debe tener un <li> por artículo comprado (hay " + lis.length + " y se han comprado " + estado.inventario.length + ")."];
+      const boton = (x) => inv.querySelector('button[data-id="' + x.id + '"]');
+      if (!boton(a)) return [false, "Cada <li> lleva un botón con data-id."];
+      if (!inv.textContent.includes(a.nombre)) return [false, "Cada <li> debe mostrar el nombre del artículo."];
+      if (boton(a).textContent.trim() !== "Equipar") return [false, "Un artículo sin equipar debe tener el botón «Equipar»."];
+      boton(a).click();
+      if (estado.equipado[a.ranura] !== a.id) return [false, "Al pulsar «Equipar», estado.equipado." + a.ranura + " debe valer " + a.id + "."];
+      const g = __guardado();
+      if (!g || !g.equipado || g.equipado[a.ranura] !== a.id) return [false, "equipar debe guardar el estado (guardarEstado)."];
+      const capa = document.querySelector('[data-ranura="' + a.ranura + '"]');
+      if (capa.hidden || capa.getAttribute("src") !== a.imagen) return [false, "Tras equipar hay que volver a pintar el personaje: la capa «" + a.ranura + "» debe verse con la imagen del artículo."];
+      if (!boton(a) || boton(a).textContent.trim() !== "Quitar") return [false, "Tras equipar hay que volver a pintar el inventario: el botón debe decir «Quitar»."];
+      if (b) {
+        boton(b).click();
+        if (estado.equipado[a.ranura] !== b.id) return [false, "Al equipar otro artículo de la misma ranura, sustituye al anterior."];
+        if (boton(a).textContent.trim() !== "Equipar") return [false, "Al sustituirlo, el anterior vuelve a «Equipar»."];
+        boton(b).click();
+      } else {
+        boton(a).click();
+      }
+      if (estado.equipado[a.ranura] !== null) return [false, "Al pulsar «Quitar», la ranura debe quedar vacía (null)."];
+      if (!capa.hidden) return [false, "Al quitar, la capa debe ocultarse (volved a pintar el personaje)."];
+      return [true, "Correcto."]; } },
+
+  { n: 7, fase: 4, titulo: "Configuración: sonido y borrar la cuenta", etiqueta: "change · checked · confirm", pantalla: "configuracion",
+    explicacion: `<p>Una casilla tiene la propiedad <code>checked</code>: <code>true</code> si está marcada. El evento <code>change</code> salta cada
+      vez que se marca o desmarca.</p>
+      <ul><li>Al cargar, la casilla se pone como diga el estado (ya hecho). Al cambiar, hay que hacer lo contrario: guardar en el estado lo que diga la casilla.</li>
+      <li>«Borrar la cuenta» ya está hecho: <code>confirm</code> muestra una ventana del navegador y devuelve <code>true</code> si se acepta.
+        <code>removeItem</code> borra la clave y <code>location.href</code> cambia de página.</li></ul>`,
+    proyecto: ["Con el sonido desactivado no suena nada, tampoco después de recargar (lo comprobaréis tras el paso 8).",
+      "«Borrar la cuenta» no hace nada si se cancela. Si se acepta, se vuelve a la bienvenida con 1.000 de aura."],
+    pista: "<code>estado.sonido = interruptorSonido.checked; guardarEstado(estado);</code>",
+    prueba: () => {
+      const s = document.querySelector("#sonido");
+      if (!s.checked) return [false, "Al cargar, la casilla debe estar marcada si estado.sonido es true."];
+      s.checked = false; s.dispatchEvent(new Event("change", { bubbles: true }));
+      if (estado.sonido !== false) return [false, "Al desmarcar la casilla, estado.sonido debe pasar a false."];
+      const g = __guardado();
+      if (!g || g.sonido !== false) return [false, "El cambio de sonido debe guardarse (guardarEstado)."];
+      s.checked = true; s.dispatchEvent(new Event("change", { bubbles: true }));
+      if (estado.sonido !== true) return [false, "Al volver a marcarla, estado.sonido debe pasar a true."];
+      window.confirm = () => false;
+      document.querySelector("#borrar-cuenta").click();
+      if (!localStorage.getItem("minijuegos")) return [false, "Si se cancela la confirmación, no se debe borrar nada."];
+      let preguntado = false;
+      window.confirm = () => { preguntado = true; return true; };
+      document.querySelector("#borrar-cuenta").click();
+      if (!preguntado) return [false, "«Borrar la cuenta» debe pedir confirmación con confirm()."];
+      if (localStorage.getItem("minijuegos") !== null) return [false, "Al aceptar, debe borrarse la clave «minijuegos»."];
+      if (__navegacion && !String(__destino).endsWith("index.html")) return [false, "Al aceptar, hay que volver a index.html."];
+      return [true, "Correcto."]; } },
+
+  { n: 8, fase: 4, titulo: "Sonidos", etiqueta: "new Audio() · play()", pantalla: "lobby",
+    explicacion: `<p><code>new Audio("ruta")</code> crea un reproductor de sonido sin añadir nada al HTML, y <code>play()</code> lo reproduce.
+      Las llamadas ya están puestas: <code>sonar("bonus")</code> en el paso 2, y <code>sonar("comprar")</code> y <code>sonar("error")</code> en el paso 5.</p>
+      <ul><li>Solo suena si <code>estado.sonido</code> es <code>true</code> (la casilla del paso 7).</li>
+      <li>El nombre tiene que coincidir con el del archivo: <code>sonar("bonus")</code> carga <code>audio/bonus.mp3</code>.</li>
+      <li>Los navegadores no dejan reproducir sonido hasta que el usuario ha interactuado con la página. Aquí siempre suena tras un clic, así que no hay problema.</li></ul>
+      <p>En el cuaderno no están vuestros archivos: al cobrar el bonus, la consola dirá que no puede reproducirlo. Es lo esperado.</p>`,
+    proyecto: ["Los tres sonidos de la fase 3 suenan al cobrar, al comprar y al intentar comprar sin aura.",
+      "Con el sonido desactivado en Configuración no suena nada."],
+    pista: "<code>if (estado.sonido) { new Audio(\"audio/\" + nombre + \".mp3\").play(); }</code>",
+    prueba: () => {
+      if (typeof sonar !== "function") return [false, "Falta la función sonar."];
+      estado.sonido = true; __audios.length = 0;
+      sonar("bonus");
+      if (__audios.length !== 1) return [false, "Con el sonido activado, sonar(\"bonus\") debe crear un new Audio(…)."];
+      if (!__audios[0].src.endsWith("audio/bonus.mp3")) return [false, "sonar(\"bonus\") debe cargar «audio/bonus.mp3» (carga «" + __audios[0].src + "»)."];
+      if (!__audios[0].reproducido) return [false, "Falta llamar a play()."];
+      estado.sonido = false;
+      sonar("error");
+      if (__audios.length !== 1) return [false, "Con el sonido desactivado no debe sonar nada."];
+      estado.sonido = true; estado.ultimoBonus = null; pintarBonus();
+      document.querySelector("#bonus").click();
+      if (!__audios.slice(1).some((x) => x.src.endsWith("audio/bonus.mp3"))) return [false, "Al cobrar el bonus debe sonar «bonus»: revisad la llamada a sonar(\"bonus\") en el paso 2."];
+      return [true, "Correcto."]; } },
+
+  { n: 9, fase: 4, titulo: "Animación del aura", etiqueta: "classList · setTimeout · transition", pantalla: "lobby",
+    explicacion: `<p>Cuando cambia el aura, el número se agranda un momento. La animación la hace el CSS; JavaScript solo pone y quita una clase:</p>
+      <pre>.barra__aura { display: inline-block; transition: transform 0.2s; }
+.barra__aura--cambia { transform: scale(1.25); }</pre>
+      <ul><li><code>animarAura</code> se llama al final de <code>cambiarAura</code> (paso 2).</li>
+      <li><code>setTimeout(funcion, 400)</code> ejecuta la función una sola vez, pasados 400 milisegundos.</li>
+      <li><code>display: inline-block</code> hace falta porque <code>transform</code> no se aplica a un <code>&lt;span&gt;</code> en línea.</li></ul>
+      <p>Probadlo en la vista previa con el bonus (si ya está cobrado, usad «Empezar de cero»).</p>`,
+    proyecto: ["Añadid la clase <code>barra__aura</code> al elemento que muestra el aura en la barra de todas las pantallas, y las dos reglas al CSS.",
+      "Con <code>@media (prefers-reduced-motion: reduce)</code> podéis quitar la transición a quien lo haya pedido en su sistema."],
+    pista: "<code>setTimeout(() =&gt; { numero.classList.remove(\"barra__aura--cambia\"); }, 400);</code>",
+    prueba: async () => {
+      const n = document.querySelector(".barra__aura");
+      cambiarAura(10);
+      if (!n.classList.contains("barra__aura--cambia")) return [false, "Al cambiar el aura, el número debe tener la clase barra__aura--cambia."];
+      await __esperar(700);
+      if (n.classList.contains("barra__aura--cambia")) return [false, "La clase debe quitarse sola a los 400 ms (setTimeout)."];
+      return [true, "Correcto."]; } },
+
+  { n: 10, fase: 5, titulo: "Formulario de apodo", etiqueta: "required · pattern · validity · aria-invalid", pantalla: "apodo", conHtml: true,
+    explicacion: `<p>El apodo tiene entre 3 y 15 caracteres: letras sin tilde, números y guion bajo. Se valida en dos capas:</p>
+      <ul><li><b>HTML</b> (en la celda de HTML): <code>required</code>, <code>minlength="3"</code>, <code>maxlength="15"</code> y
+        <code>pattern="[A-Za-z0-9_]{3,15}"</code>. Poned la longitud también en el <code>pattern</code>: <code>minlength</code> solo
+        se comprueba cuando el usuario escribe, no cuando el valor se pone con JavaScript.</li>
+      <li><b>JavaScript</b>: <code>noValidate</code> quita los globos del navegador y cada campo tiene <code>validity</code>, que dice qué falla:
+        <code>valueMissing</code> (vacío) o <code>patternMismatch</code> (no cumple el <code>pattern</code>; con <code>campo.value.length &lt; 3</code> sabéis si es por corto).</li>
+      <li>El mensaje va en <code>#error-apodo</code>, junto al campo y unido a él con <code>aria-describedby</code>, para que el lector de pantalla lo lea.
+        <code>aria-invalid="true"</code> indica que el campo tiene un error.</li>
+      <li>Si es válido: se guarda el apodo en el estado y se pasa al lobby con <code>location.href = "lobby.html"</code>.</li></ul>`,
+    proyecto: ["En <code>apodo.html</code>: vacío, «ab», «Lucía» y «mi apodo» dan un mensaje que explica el error; «Lucia_98» pasa al lobby y la barra muestra el apodo.",
+      "Validar en el navegador ayuda al usuario, pero no es seguro: el servidor siempre vuelve a validar."],
+    pista: "<code>mensajeApodo</code>: <code>if (campo.validity.valueMissing) return \"Escribe un apodo.\"; if (campo.value.length &lt; 3) return \"Mínimo 3 caracteres.\"; if (campo.validity.patternMismatch) return \"Solo letras sin tilde, números y _.\"; return \"\";</code>. En el <code>submit</code>: <code>const texto = mensajeApodo(campo); error.textContent = texto; campo.setAttribute(\"aria-invalid\", texto !== \"\");</code> y, si <code>texto === \"\"</code>, <code>estado.apodo = campo.value; guardarEstado(estado); location.href = \"lobby.html\";</code>",
+    prueba: () => {
+      const f = document.querySelector("#form-apodo"), c = document.querySelector("#apodo"), e = document.querySelector("#error-apodo");
+      if (!f || !c || !e) return [false, "El HTML debe tener form#form-apodo, input#apodo y #error-apodo."];
+      if (!c.required) return [false, "Falta required en el campo."];
+      if (c.minLength !== 3 || c.maxLength !== 15) return [false, "Faltan minlength=\"3\" y maxlength=\"15\" en el campo."];
+      if (!c.pattern) return [false, "Falta el atributo pattern en el campo."];
+      if (!(c.getAttribute("aria-describedby") || "").split(" ").includes("error-apodo")) return [false, "El campo debe estar unido a su mensaje con aria-describedby=\"error-apodo\"."];
+      const valido = (v) => { c.value = v; return c.validity.valid; };
+      for (const v of ["ab", "Lucía", "mi apodo", "a-b-c", "abcdefghijklmnop"]) if (valido(v)) return [false, "El pattern acepta «" + v + "», que no es válido. Usad [A-Za-z0-9_]{3,15}."];
+      for (const v of ["Lucia_98", "abc", "ABCDEFGHIJKLMNO"]) if (!valido(v)) return [false, "El pattern rechaza «" + v + "», que es válido."];
+      const enviar = (v) => { c.value = v; const ev = new Event("submit", { cancelable: true, bubbles: true }); f.dispatchEvent(ev); return ev.defaultPrevented; };
+      for (const v of ["", "ab", "Lucía"]) {
+        if (!enviar(v)) return [false, "Falta evento.preventDefault() en el submit."];
+        if (!e.textContent.trim()) return [false, "Con «" + v + "», #error-apodo debe explicar el error."];
+        if (c.getAttribute("aria-invalid") !== "true") return [false, "Con «" + v + "», el campo debe tener aria-invalid=\"true\"."];
+      }
+      enviar(""); const m1 = e.textContent.trim();
+      enviar("Lucía"); const m2 = e.textContent.trim();
+      if (m1 === m2) return [false, "El mensaje de campo vacío y el de caracteres no permitidos deben ser distintos: usad validity."];
+      if (__guardado() && __guardado().apodo) return [false, "Con un apodo incorrecto no se debe guardar nada."];
+      enviar("Lucia_98");
+      if (e.textContent.trim()) return [false, "Con un apodo válido, #error-apodo debe quedar vacío."];
+      if (c.getAttribute("aria-invalid") !== "false") return [false, "Con un apodo válido, aria-invalid debe valer \"false\"."];
+      const g = __guardado();
+      if (!g || g.apodo !== "Lucia_98") return [false, "Con un apodo válido, hay que guardarlo en estado.apodo y guardar el estado."];
+      if (__navegacion && !String(__destino).endsWith("lobby.html")) return [false, "Con un apodo válido, hay que pasar a lobby.html."];
+      return [true, "Correcto."]; } },
+
+  { n: 11, fase: 5, titulo: "Artículos en datos/articulos.json", etiqueta: "JSON · fetch · async/await", pantalla: "tienda", conJson: true,
+    explicacion: `<p>Los datos salen del código y pasan a un archivo, <code>datos/articulos.json</code>. Así se pueden cambiar sin tocar el
+      JavaScript, y es como llegarán desde un servidor.</p>
+      <ul><li><b>JSON</b> es casi igual que un array de objetos de JavaScript, pero más estricto: los nombres van entre <b>comillas dobles</b>
+        (<code>"id": 1</code>), los textos también, y no puede haber coma después del último elemento ni comentarios.</li>
+      <li>Para pasar vuestros artículos a JSON sin escribirlos otra vez: en vuestro proyecto, F12 › Consola,
+        <code>copy(JSON.stringify(ARTICULOS, null, 2))</code> los copia al portapapeles (en Chrome y Edge). Pegadlos en la celda JSON.</li>
+      <li><code>fetch</code> pide el archivo y devuelve una <b>promesa</b>: el resultado llega más tarde. Dentro de una función
+        <code>async</code>, <code>await</code> espera a que llegue:
+        <code>const respuesta = await fetch("datos/articulos.json");</code> y <code>ARTICULOS = await respuesta.json();</code></li>
+      <li>Al cargar la página, <code>ARTICULOS</code> todavía está vacío. Cuando llegan los datos, hay que <b>volver a pintar</b> lo que los usa.</li></ul>
+      <p>En vuestro proyecto, dejad el paso 3 como <code>let ARTICULOS = [];</code>. En el cuaderno se queda con vuestros artículos; la comprobación mira que la tienda muestre los del JSON.</p>`,
+    proyecto: ["<code>fetch</code> solo funciona si la página se abre con <b>Live Server</b> (<code>http://127.0.0.1:5500/…</code>). Con doble clic sobre el archivo (<code>file://</code>) la consola da un error de CORS.",
+      "La tienda, el personaje y el inventario se ven igual que antes, pero los datos salen del JSON. Quitad de <code>app.js</code> la lista del paso 3."],
+    pista: "<code>const respuesta = await fetch(\"datos/articulos.json\"); ARTICULOS = await respuesta.json(); if (tienda) pintarTienda(); pintarPersonaje(); if (inventario) pintarInventario();</code>",
+    prueba: async () => {
+      let datos;
+      try { datos = JSON.parse(__json); } catch (err) { return [false, "articulos.json no es JSON válido (" + err.message + "). Comillas dobles en nombres y textos, y sin coma tras el último elemento."]; }
+      const v = __validarArticulos(datos, "articulos.json");
+      if (!v[0]) return v;
+      if (typeof cargarArticulos !== "function") return [false, "Falta la función cargarArticulos."];
+      await __esperar(400);
+      if (!__pedidos.some((u) => u.endsWith("datos/articulos.json"))) return [false, "cargarArticulos debe pedir «datos/articulos.json» con fetch."];
+      if (JSON.stringify(ARTICULOS) !== JSON.stringify(datos)) return [false, "ARTICULOS debe contener lo leído del JSON: ARTICULOS = await respuesta.json();"];
+      const t = document.querySelector("#tienda");
+      if (t.querySelectorAll("article").length !== datos.length || !t.textContent.includes(datos[datos.length - 1].nombre)) return [false, "Después de cargar los artículos, hay que volver a pintar la tienda."];
+      return [true, "Correcto."]; } }
+];
+
+const PRUEBAS_FILAS = [
+  "Apodo: el formulario explica los errores y pasa al lobby",
+  "Lobby: personaje animado, bonus una vez al día y sonido",
+  "Tienda: tarjetas desde el JSON, compra, aviso sin aura",
+  "Personaje: equipar, quitar y se mantiene al recargar",
+  "Configuración: sonido y borrar la cuenta",
+  "Bienvenida: vídeo con subtítulos",
+  "Diseño adaptable: se ve bien en el ancho de la pantalla",
+  "Consola sin errores en las seis pantallas"
+];
+
+/* =====================================================================
+   MOTOR
+   ===================================================================== */
+const CLAVE = "diw-p2-cuaderno";
+const PREFIJO_VISTA = "cuaderno:";
+function leer() { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } }
+function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) {} }
+const datos = leer();
+datos.codigo = datos.codigo || {};
+datos.html = datos.html || {};
+datos.json = datos.json ?? null;
+datos.superados = datos.superados || {};
+datos.pruebas = datos.pruebas || {};
+
+const texto = (id) => document.getElementById(id).textContent.replace(/^\n/, "");
+const escapar = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const seguro = (t) => t.replace(/<\/script/gi, "<\\/script");
+
+const PERSONAJE_SVG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160"><circle cx="60" cy="26" r="20" fill="#cbd5e1"/><rect x="36" y="50" width="48" height="66" rx="10" fill="#cbd5e1"/><rect x="40" y="116" width="15" height="40" rx="4" fill="#cbd5e1"/><rect x="65" y="116" width="15" height="40" rx="4" fill="#cbd5e1"/></svg>');
+
+function pantallaHtml(nombre, n) {
+  if (nombre === "apodo") return datos.html[n] ?? texto("html-10");
+  const id = nombre === "personaje" ? "p-personaje-pantalla" : "p-" + nombre;
+  return texto(id).replace("{{barra}}", texto("p-barra")).replace("{{personaje}}", texto("p-personaje"));
+}
+
+function codigoCelda(n) { return datos.codigo[n] ?? texto("ini-" + n); }
+function jsonActual() { return datos.json ?? texto("json-11"); }
+
+function appJs() {
+  return PASOS.map((p) => "/* ===== Paso " + p.n + " · " + p.titulo + " ===== */\n" + codigoCelda(p.n).trim() + "\n").join("\n");
+}
+
+function preambulo(modo, n) {
+  const json = JSON.stringify(jsonActual()).replace(/</g, "\\u003c");
+  return `
+  window.__errores = []; window.__celda = ""; window.__cargando = true;
+  const __enviar = (tipo, texto) => parent.postMessage({ canal: "cuaderno", paso: ${n}, modo: "${modo}", tipo, texto }, "*");
+  const __logOriginal = console.log;
+  console.log = (...args) => {
+    const t = args.map((a) => typeof a === "object" ? JSON.stringify(a) : String(a)).join(" ");
+    if ("${modo}" === "vista") __enviar("log", t);
+    __logOriginal(...args);
+  };
+  window.addEventListener("error", (e) => {
+    if (e.target && e.target !== window) return;
+    const t = (__cargando && __celda ? "[" + __celda + "] " : "") + e.message;
+    __errores.push(t);
+    if ("${modo}" === "vista") __enviar("error", t);
+  }, true);
+  window.addEventListener("unhandledrejection", (e) => {
+    const r = e.reason, t = "Promesa rechazada: " + (r && r.message ? r.message : r);
+    __errores.push(t);
+    if ("${modo}" === "vista") __enviar("error", t);
+  });
+  window.__navegacion = !!window.navigation;
+  window.__destino = null;
+  if (window.navigation) {
+    navigation.addEventListener("navigate", (e) => {
+      if (e.destination.url.startsWith("about:")) return;   // recarga de la vista previa desde el cuaderno
+      window.__destino = e.destination.url;
+      if (e.cancelable) e.preventDefault();
+      if ("${modo}" === "vista") __enviar("nav", "La aplicación pasaría a " + e.destination.url.split("/").pop() + ". En el cuaderno la vista previa no cambia de pantalla.");
+    });
+  }
+  window.__json = ${json};
+  window.__pedidos = [];
+  window.fetch = (url) => {
+    const u = String(url); __pedidos.push(u);
+    if (u.replace(/^\\.\\//, "") === "datos/articulos.json" || u.endsWith("/datos/articulos.json")) {
+      return Promise.resolve(new Response(__json, { headers: { "Content-Type": "application/json" } }));
+    }
+    return Promise.reject(new TypeError("Failed to fetch " + u + " (en el cuaderno solo existe datos/articulos.json)"));
+  };
+  (() => {
+    const real = window.localStorage, memoria = {};
+    const vista = "${modo}" === "vista", P = "${PREFIJO_VISTA}";
+    const almacen = {
+      getItem: (k) => vista ? real.getItem(P + k) : (k in memoria ? memoria[k] : null),
+      setItem: (k, v) => { if (vista) real.setItem(P + k, String(v)); else memoria[k] = String(v); if (vista) __enviar("estado", ""); },
+      removeItem: (k) => { if (vista) real.removeItem(P + k); else delete memoria[k]; if (vista) __enviar("estado", ""); },
+      clear: () => { for (const k in memoria) delete memoria[k]; },
+      key: (i) => Object.keys(memoria)[i] ?? null,
+      get length() { return Object.keys(memoria).length; }
+    };
+    try { Object.defineProperty(window, "localStorage", { value: almacen, configurable: true }); } catch (e) {}
+  })();
+  window.__guardado = () => JSON.parse(localStorage.getItem("minijuegos") || "null");
+  window.__esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+  if ("${modo}" === "prueba") {
+    window.__audios = [];
+    window.Audio = class { constructor(src) { this.src = String(src || ""); this.reproducido = false; __audios.push(this); }
+      play() { this.reproducido = true; return Promise.resolve(); } pause() {} };
+    window.confirm = () => true;
+    window.alert = () => {};
+  } else {
+    document.addEventListener("error", (e) => {
+      const img = e.target;
+      if (!img || img.tagName !== "IMG" || img.src.startsWith("data:")) return;
+      const nombre = (img.getAttribute("src") || "").split("/").pop();
+      img.src = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60"><rect x="1" y="1" width="98" height="58" rx="6" fill="#dbeafe" stroke="#1d4ed8"/><text x="50" y="34" font-size="9" text-anchor="middle" font-family="sans-serif" fill="#1e3a8a">' + nombre.replace(/[<&]/g, "") + '</text></svg>');
+    }, true);
+  }
+  window.__validarArticulos = (lista, origen) => {
+    if (!Array.isArray(lista)) return [false, origen + " debe ser un array: [ … ]."];
+    if (lista.length < 8) return [false, origen + " tiene " + lista.length + " artículos; tienen que ser 8 como mínimo."];
+    const RAN = ["cabeza", "cuerpo", "calzado", "accesorio"], NIV = ["basico", "bronce", "plata"], ids = new Set();
+    for (let i = 0; i < lista.length; i++) {
+      const a = lista[i], q = "El artículo " + (i + 1) + (a && a.nombre ? " («" + a.nombre + "»)" : "");
+      if (!a || typeof a !== "object") return [false, q + " no es un objeto { … }."];
+      if (typeof a.id !== "number") return [false, q + ": id tiene que ser un número, sin comillas."];
+      if (ids.has(a.id)) return [false, q + ": el id " + a.id + " está repetido."];
+      ids.add(a.id);
+      if (typeof a.nombre !== "string" || !a.nombre.trim()) return [false, q + ": falta el nombre."];
+      if (!RAN.includes(a.ranura)) return [false, q + ": ranura tiene que ser cabeza, cuerpo, calzado o accesorio (en minúsculas, sin tildes)."];
+      if (!NIV.includes(a.nivel)) return [false, q + ": nivel tiene que ser basico, bronce o plata."];
+      if (!Number.isInteger(a.precio) || a.precio <= 0) return [false, q + ": precio tiene que ser un número entero mayor que 0, sin comillas."];
+      if (typeof a.imagen !== "string" || !a.imagen.startsWith("img/")) return [false, q + ": imagen tiene que ser una ruta como «img/articulos/gorra-roja.webp»."];
+    }
+    const faltan = RAN.filter((r) => !lista.some((a) => a.ranura === r));
+    if (faltan.length) return [false, "Falta algún artículo de: " + faltan.join(", ") + "."];
+    return [true, "Correcto: " + lista.length + " artículos con las cuatro ranuras."];
+  };`;
+}
+
+function documento(modo, paso) {
+  const html = pantallaHtml(paso.pantalla, paso.n).replace('src="img/personaje/personaje.webp"', 'src="' + PERSONAJE_SVG + '"');
+  const celdas = PASOS.map((p) => `<script>__celda = "Paso ${p.n}";<\/script>\n<script>\n${seguro(codigoCelda(p.n))}\n<\/script>`).join("\n");
+  const prueba = modo !== "prueba" ? "" : `<script>
+    setTimeout(() => {
+      Promise.resolve().then(() => (${paso.prueba.toString()})())
+        .then((r) => {
+          if (!r[0] && __errores.length) r[1] += " (Error en app.js: " + __errores[0] + ")";
+          __enviar("prueba", JSON.stringify(r));
+        })
+        .catch((e) => __enviar("prueba", JSON.stringify([false, "Al comprobar, falla: " + e.message + (__errores.length ? " (Error en app.js: " + __errores[0] + ")" : "")])));
+    }, 80);<\/script>`;
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><style>${texto("p-css")}</style>
+<script>${preambulo(modo, paso.n)}<\/script></head><body>
+${html}
+${celdas}
+<script>__cargando = false;<\/script>
+${prueba}
+</body></html>`;
+}
+
+/* ---------- Construir los pasos ---------- */
+const contenedor = document.getElementById("pasos");
+const indice = document.getElementById("indice");
+const fichas = {};
+let faseActual = 0;
+
+function editor(id, etiqueta, valor, filas, alCambiar) {
+  const envoltorio = document.createElement("div");
+  envoltorio.innerHTML = `<label class="titulo-panel" for="${id}">${etiqueta}</label><textarea id="${id}" spellcheck="false" autocomplete="off" wrap="off"></textarea>`;
+  const t = envoltorio.querySelector("textarea");
+  t.value = valor;
+  t.rows = filas;
+  t.addEventListener("input", () => alCambiar(t.value));
+  t.addEventListener("keydown", (e) => {
+    if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey) {
+      e.preventDefault();
+      const ini = t.selectionStart, fin = t.selectionEnd;
+      t.value = t.value.slice(0, ini) + "  " + t.value.slice(fin);
+      t.selectionStart = t.selectionEnd = ini + 2;
+      alCambiar(t.value);
+    }
+  });
+  return envoltorio;
+}
+
+PASOS.forEach((paso) => {
+  if (paso.fase !== faseActual) {
+    faseActual = paso.fase;
+    const h = document.createElement("h2");
+    h.className = "fase"; h.id = "fase-" + faseActual;
+    h.textContent = faseActual === 4 ? "Fase 4 · Interacción con JavaScript" : "Fase 5 · Formularios, datos y pruebas";
+    contenedor.appendChild(h);
+    const p = document.createElement("p");
+    p.textContent = faseActual === 4
+      ? "Tienda, personaje, configuración, sonidos y animación. Pasos 1 a 9."
+      : "Formulario de apodo, artículos en JSON y pruebas en navegadores. Pasos 10 a 12.";
+    contenedor.appendChild(p);
+    const g = document.createElement("span");
+    g.className = "grupo"; g.textContent = "Fase " + faseActual + ":";
+    indice.appendChild(g);
+  }
+  const a = document.createElement("a");
+  a.href = "#paso-" + paso.n; a.id = "enlace-" + paso.n; a.textContent = paso.n + ". " + paso.titulo;
+  indice.appendChild(a);
+
+  const art = document.createElement("section");
+  art.className = "paso" + (paso.hecho ? " hecho-antes" : "");
+  art.id = "paso-" + paso.n;
+  art.setAttribute("aria-labelledby", "titulo-" + paso.n);
+  art.innerHTML = `
+    <h3 id="titulo-${paso.n}"><span class="numero">${paso.n}.</span>${paso.titulo}${paso.hecho ? " (ya hecho)" : ""} <span class="etiqueta">${paso.etiqueta}</span></h3>
+    <div class="explicacion">${paso.explicacion}</div>
+    <div class="proyecto"><strong>En vuestro proyecto</strong><ul>${paso.proyecto.map((t) => "<li>" + t + "</li>").join("")}</ul></div>
+    <div class="rejilla">
+      <div class="col-codigo">
+        <div class="extra"></div>
+        <div class="botones">
+          <button type="button" class="ejecutar">Ejecutar</button>
+          <button type="button" class="secundario b-pista" aria-expanded="false">Pista</button>
+          <button type="button" class="secundario b-reiniciar">Restablecer</button>
+        </div>
+        <div class="pista" hidden>${paso.pista}</div>
+      </div>
+      <div>
+        <p class="titulo-panel">Vista previa: pantalla ${paso.pantalla === "personaje" ? "personaje" : paso.pantalla} (se puede usar)</p>
+        <iframe class="vista" title="Vista previa del paso ${paso.n}" style="height:${paso.pantalla === "configuracion" ? 200 : 330}px"></iframe>
+        <iframe class="prueba oculto" title="Comprobación del paso ${paso.n}" aria-hidden="true" tabindex="-1"></iframe>
+        <p class="titulo-panel" style="margin-top:10px">Consola</p>
+        <div class="consola" role="log" aria-live="polite"><span class="vacia">Pulsa «Ejecutar».</span></div>
+        <div class="resultado" role="status"></div>
+      </div>
+    </div>`;
+  contenedor.appendChild(art);
+
+  const extra = art.querySelector(".extra");
+  const consola = art.querySelector(".consola");
+  const resultado = art.querySelector(".resultado");
+  const vista = art.querySelector("iframe.vista");
+  const marcoPrueba = art.querySelector("iframe.prueba");
+  const editores = [];
+
+  if (paso.pantalla !== "apodo") {
+    const d = document.createElement("details");
+    d.className = "html-pantalla";
+    d.innerHTML = `<summary>Ver el HTML de la pantalla ${paso.pantalla}</summary><pre>${escapar(pantallaHtml(paso.pantalla, paso.n))}</pre>`;
+    extra.appendChild(d);
+  }
+  if (paso.conHtml) {
+    const e = editor("html-" + paso.n + "-ed", "HTML de apodo.html (dentro del body)", datos.html[paso.n] ?? texto("html-10"), 12,
+      (v) => { datos.html[paso.n] = v; guardar(); });
+    extra.appendChild(e); editores.push(["html", e.querySelector("textarea")]);
+  }
+  if (paso.conJson) {
+    const e = editor("json-" + paso.n + "-ed", "datos/articulos.json", jsonActual(), 12,
+      (v) => { datos.json = v; guardar(); });
+    extra.appendChild(e); editores.push(["json", e.querySelector("textarea")]);
+  }
+  const inicial = texto("ini-" + paso.n);
+  const ej = editor("js-" + paso.n + "-ed", "js/app.js · paso " + paso.n, codigoCelda(paso.n), Math.max(10, inicial.split("\n").length + 1),
+    (v) => { datos.codigo[paso.n] = v; guardar(); });
+  extra.appendChild(ej); editores.push(["js", ej.querySelector("textarea")]);
+
+  function ejecutar() {
+    consola.innerHTML = '<span class="vacia">(sin mensajes)</span>';
+    consola.__vacia = true;
+    resultado.className = "resultado espera";
+    resultado.textContent = "Comprobando…";
+    vista.srcdoc = documento("vista", paso);
+    marcoPrueba.srcdoc = documento("prueba", paso);
+  }
+  editores.forEach(([, t]) => t.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ejecutar(); }
+  }));
+  art.querySelector(".ejecutar").addEventListener("click", ejecutar);
+  const bPista = art.querySelector(".b-pista"), pista = art.querySelector(".pista");
+  bPista.addEventListener("click", () => {
+    pista.hidden = !pista.hidden;
+    bPista.setAttribute("aria-expanded", String(!pista.hidden));
+  });
+  art.querySelector(".b-reiniciar").addEventListener("click", () => {
+    if (!confirm("¿Volver al código inicial de este paso? Se perderá lo que hayas escrito en él.")) return;
+    editores.forEach(([tipo, t]) => {
+      if (tipo === "js") { t.value = inicial; delete datos.codigo[paso.n]; }
+      if (tipo === "html") { t.value = texto("html-10"); delete datos.html[paso.n]; }
+      if (tipo === "json") { t.value = texto("json-11"); datos.json = null; }
+    });
+    guardar();
+    consola.innerHTML = '<span class="vacia">Pulsa «Ejecutar».</span>';
+    resultado.className = "resultado";
+  });
+
+  fichas[paso.n] = {
+    art,
+    recibir(m) {
+      if (m.modo === "vista") {
+        if (m.tipo === "estado") { pintarEstado(); return; }
+        if (consola.__vacia) { consola.innerHTML = ""; consola.__vacia = false; }
+        const linea = document.createElement("div");
+        linea.className = m.tipo === "error" ? "err" : m.tipo === "nav" ? "nav" : "";
+        linea.textContent = (m.tipo === "error" ? "✖ " : m.tipo === "nav" ? "→ " : "› ") + m.texto;
+        consola.appendChild(linea);
+      } else if (m.tipo === "prueba") {
+        const [ok, msg] = JSON.parse(m.texto);
+        resultado.className = "resultado " + (ok ? "ok" : "mal");
+        resultado.textContent = (ok ? "✔ " : "✖ ") + msg;
+        datos.superados[paso.n] = ok;
+        guardar();
+        actualizarProgreso();
+      }
+    }
+  };
+});
+
+const enlace12 = document.createElement("a");
+enlace12.href = "#paso-12"; enlace12.textContent = "12. Pruebas en navegadores";
+indice.appendChild(enlace12);
+
+window.addEventListener("message", (e) => {
+  const m = e.data;
+  if (!m || m.canal !== "cuaderno" || !fichas[m.paso]) return;
+  fichas[m.paso].recibir(m);
+});
+
+function actualizarProgreso() {
+  const hechos = PASOS.filter((p) => datos.superados[p.n]).length;
+  const total = PASOS.length;
+  document.getElementById("contador").textContent = hechos + " de " + total + " pasos comprobados";
+  document.getElementById("barra-progreso").style.width = (hechos / total * 100) + "%";
+  PASOS.forEach((p) => {
+    fichas[p.n].art.classList.toggle("superado", !!datos.superados[p.n]);
+    document.getElementById("enlace-" + p.n).classList.toggle("hecho", !!datos.superados[p.n]);
+  });
+}
+
+/* ---------- Estado de la vista previa ---------- */
+function pintarEstado() {
+  const v = localStorage.getItem(PREFIJO_VISTA + "minijuegos");
+  let t = "(vacío: la aplicación empezará con ESTADO_INICIAL)";
+  if (v) { try { t = JSON.stringify(JSON.parse(v)); } catch (e) { t = v; } }
+  document.getElementById("estado-json").textContent = "minijuegos = " + t;
+}
+document.getElementById("estado-cero").addEventListener("click", () => {
+  localStorage.removeItem(PREFIJO_VISTA + "minijuegos");
+  pintarEstado();
+});
+document.getElementById("estado-aura").addEventListener("click", () => {
+  let e = null;
+  try { e = JSON.parse(localStorage.getItem(PREFIJO_VISTA + "minijuegos")); } catch (err) {}
+  if (!e || typeof e !== "object") { alert("Todavía no hay estado guardado: ejecutad antes algún paso."); return; }
+  e.aura = (Number(e.aura) || 0) + 2000;
+  e.auraMax = Math.max(Number(e.auraMax) || 0, e.aura);
+  localStorage.setItem(PREFIJO_VISTA + "minijuegos", JSON.stringify(e));
+  pintarEstado();
+});
+window.addEventListener("storage", pintarEstado);
+
+/* ---------- Descargas ---------- */
+function descargar(nombre, contenido, tipo) {
+  const url = URL.createObjectURL(new Blob([contenido], { type: tipo }));
+  const a = document.createElement("a");
+  a.href = url; a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+document.getElementById("descargar-js").addEventListener("click", () => descargar("app.js", appJs(), "text/javascript"));
+document.getElementById("descargar-json").addEventListener("click", () => descargar("articulos.json", jsonActual(), "application/json"));
+
+/* ---------- Paso 12: tabla de pruebas ---------- */
+const tabla = document.getElementById("tabla-pruebas");
+const COLUMNAS = ["Navegador 1", "Navegador 2", "Móvil"];
+const PREDETERMINADO = ["Chrome (ordenador)", "Firefox (ordenador)", "Android, Chrome (real)"];
+datos.pruebas.cabecera = datos.pruebas.cabecera || PREDETERMINADO.slice();
+datos.pruebas.celdas = datos.pruebas.celdas || {};
+datos.pruebas.notas = datos.pruebas.notas || {};
+
+function construirTabla() {
+  let h = '<thead><tr><th scope="col">Prueba</th>';
+  COLUMNAS.forEach((c, j) => {
+    h += `<th scope="col"><label class="titulo-panel" for="cab-${j}">${c}</label><input type="text" id="cab-${j}" value="${escapar(datos.pruebas.cabecera[j])}"></th>`;
+  });
+  h += '<th scope="col">Qué falla y cómo se ha corregido</th></tr></thead><tbody>';
+  PRUEBAS_FILAS.forEach((fila, i) => {
+    h += `<tr><th scope="row">${escapar(fila)}</th>`;
+    COLUMNAS.forEach((c, j) => {
+      const v = datos.pruebas.celdas[i + "-" + j] || "";
+      h += `<td><select id="c-${i}-${j}" aria-label="${escapar(fila)}, ${c}">` +
+        ["", "Sí", "No", "Parcial"].map((o) => `<option${o === v ? " selected" : ""} value="${o}">${o || "—"}</option>`).join("") + "</select></td>";
+    });
+    h += `<td><textarea id="n-${i}" aria-label="Qué falla en: ${escapar(fila)}">${escapar(datos.pruebas.notas[i] || "")}</textarea></td></tr>`;
+  });
+  tabla.innerHTML = h + "</tbody>";
+  tabla.addEventListener("input", (e) => {
+    const t = e.target;
+    if (t.id.startsWith("cab-")) datos.pruebas.cabecera[Number(t.id.slice(4))] = t.value;
+    else if (t.id.startsWith("c-")) datos.pruebas.celdas[t.id.slice(2)] = t.value;
+    else if (t.id.startsWith("n-")) datos.pruebas.notas[t.id.slice(2)] = t.value;
+    guardar();
+  });
+  tabla.addEventListener("change", (e) => {
+    if (e.target.id.startsWith("c-")) { datos.pruebas.celdas[e.target.id.slice(2)] = e.target.value; guardar(); }
+  });
+}
+construirTabla();
+
+function tablaMarkdown() {
+  const limpia = (t) => String(t || "").replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ").trim();
+  let md = "| Prueba | " + datos.pruebas.cabecera.map(limpia).join(" | ") + " | Qué falla y cómo se ha corregido |\n";
+  md += "|---|" + COLUMNAS.map(() => "---").join("|") + "|---|\n";
+  PRUEBAS_FILAS.forEach((fila, i) => {
+    md += "| " + fila + " | " + COLUMNAS.map((c, j) => datos.pruebas.celdas[i + "-" + j] || "—").join(" | ") + " | " + (limpia(datos.pruebas.notas[i]) || "—") + " |\n";
+  });
+  return md;
+}
+document.getElementById("copiar-md").addEventListener("click", async () => {
+  const aviso = document.getElementById("copiado");
+  try { await navigator.clipboard.writeText(tablaMarkdown()); aviso.textContent = "Copiada. Pegadla en README.md."; }
+  catch (e) { descargar("pruebas.md", tablaMarkdown(), "text/markdown"); aviso.textContent = "No se pudo copiar: se ha descargado pruebas.md."; }
+});
+
+pintarEstado();
+actualizarProgreso();
+</script>
+</body>
+</html>
